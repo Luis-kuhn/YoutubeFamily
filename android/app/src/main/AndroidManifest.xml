@@ -1,0 +1,77 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sem isto, NADA de rede funciona: nem o cliente HTTP (oEmbed, RSS —
+         §6), nem o WebView do player (§7). O template do `flutter create`
+         não inclui esta permissão sozinho, e nenhum dos plugins usados
+         (webview_flutter, youtube_player_iframe) a declara por conta
+         própria — confirmado lendo o AndroidManifest.xml de cada um. Sem
+         ela o app instala e abre normalmente, e tudo que depende de rede
+         fica preso em "carregando" para sempre, sem exceção nem log claro. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Fire TV e Android TV.
+         `leanback` required=false: o app roda na TV mas nao EXIGE a TV, entao
+         continua instalavel em celular e tablet.
+         `touchscreen` required=false: sem isto a loja/launcher da Fire TV
+         considera o app incompativel e ele nem aparece la. -->
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <application
+        android:label="SafeYoutube"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/banner">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:icon="@mipmap/ic_launcher"
+            android:banner="@drawable/banner"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Sem ESTE segundo filtro o app instala na Fire TV mas nao
+                 aparece na tela inicial dela: o launcher do Fire OS so lista
+                 quem declara LEANBACK_LAUNCHER. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+    <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
+</manifest>

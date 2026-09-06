@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Amostrado do próprio arquivo de arte, para o fundo do ícone
+         adaptativo emendar sem costura com a ilustração. -->
+    <color name="fundo_do_icone">#FDCD22</color>
+</resources>

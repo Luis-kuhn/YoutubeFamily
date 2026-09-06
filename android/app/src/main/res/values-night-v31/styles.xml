@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 (API 31) parou de usar `windowBackground` como splash: a
+         partir dele o sistema desenha a própria tela de abertura, com o
+         ícone do app centralizado, e o degradê de `launch_background.xml`
+         nunca aparece. Medido no emulador API 36 — quase dois segundos de
+         um bege que ninguém escolheu, entre o toque no ícone e o vídeo.
+
+         `windowSplashScreenBackground` é a única cor que o sistema aceita
+         aqui, então é uma chapada e não o degradê: o azul do céu do
+         primeiro quadro de assets/video/loading.mp4, para a tela do sistema
+         desaguar no vídeo em vez de brigar com ele.
+
+         O `launch_background.xml` continua valendo — é ele que roda na Fire
+         Stick, que é Android 9. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">#8A9FD4</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">?android:colorBackground</item>
+    </style>
+</resources>

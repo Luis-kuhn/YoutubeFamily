@@ -10,6 +10,7 @@ class ItemDoFeed {
     required this.thumbUrl,
     required this.publicadoEm,
     required this.posicao,
+    this.ehShort = false,
   });
 
   final String videoId;
@@ -27,15 +28,18 @@ class ItemDoFeed {
   /// que as entradas aparecem no XML, e ela é a mesma tanto para canal
   /// (mais recente primeiro) quanto para playlist (ordem da playlist).
   final int posicao;
+
+  /// O feed aponta este item para `/shorts/…` em vez de `/watch?v=…`.
+  ///
+  /// É o único sinal que o RSS dá — medido em 2026-11-21: no feed de canal
+  /// do MrBeast, 9 de 15 entradas vinham assim, e o feed de playlist marca
+  /// do mesmo jeito. Não há campo de duração nem de formato.
+  final bool ehShort;
 }
 
 /// O que o feed devolveu — nunca uma exceção que estoura na tela do pai.
 class ResultadoDoFeed {
-  const ResultadoDoFeed({
-    required this.itens,
-    required this.titulo,
-    this.erro,
-  });
+  const ResultadoDoFeed({required this.itens, required this.titulo, this.erro});
 
   final List<ItemDoFeed> itens;
   final String? titulo;
@@ -67,7 +71,8 @@ class LeitorDeFeed {
       return const ResultadoDoFeed(
         itens: [],
         titulo: null,
-        erro: 'A resposta não era um feed. O canal ou a playlist pode não '
+        erro:
+            'A resposta não era um feed. O canal ou a playlist pode não '
             'existir mais.',
       );
     }
@@ -93,7 +98,8 @@ class LeitorDeFeed {
       return ResultadoDoFeed(
         itens: itens,
         titulo: tituloFeed,
-        erro: 'O feed veio vazio — canal sem vídeos públicos, ou playlist '
+        erro:
+            'O feed veio vazio — canal sem vídeos públicos, ou playlist '
             'sem itens.',
       );
     }
@@ -110,10 +116,8 @@ class LeitorDeFeed {
     // ignorando o prefixo (yt:, media:, ou nenhum) — sem isso,
     // findElements('videoId') não bate com <yt:videoId> porque o pacote
     // compara o nome QUALIFICADO por padrão.
-    String? campo(String local) => entry
-        .findElements(local, namespaceUri: '*')
-        .firstOrNull
-        ?.innerText;
+    String? campo(String local) =>
+        entry.findElements(local, namespaceUri: '*').firstOrNull?.innerText;
 
     final videoId = campo('videoId');
     final titulo = campo('title');
@@ -123,19 +127,22 @@ class LeitorDeFeed {
     final data = DateTime.tryParse(publicado);
     if (data == null) return null;
 
-    final autor =
-        entry.findElements('author', namespaceUri: '*').firstOrNull;
+    final autor = entry.findElements('author', namespaceUri: '*').firstOrNull;
     final canalId = campo('channelId') ?? '';
     final canalTitulo =
         autor?.findElements('name', namespaceUri: '*').firstOrNull?.innerText ??
         '';
 
-    final grupo =
-        entry.findElements('group', namespaceUri: '*').firstOrNull;
+    final grupo = entry.findElements('group', namespaceUri: '*').firstOrNull;
     final thumb = grupo
         ?.findElements('thumbnail', namespaceUri: '*')
         .firstOrNull
         ?.getAttribute('url');
+
+    final ehShort = entry
+        .findElements('link', namespaceUri: '*')
+        .where((l) => l.getAttribute('rel') == 'alternate')
+        .any((l) => (l.getAttribute('href') ?? '').contains('/shorts/'));
 
     return ItemDoFeed(
       videoId: videoId,
@@ -145,6 +152,7 @@ class LeitorDeFeed {
       thumbUrl: thumb ?? 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg',
       publicadoEm: data,
       posicao: posicaoNoDocumento,
+      ehShort: ehShort,
     );
   }
 }

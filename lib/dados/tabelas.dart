@@ -118,8 +118,8 @@ class Videos extends Table with ChavePrimariaDeTexto, ColunasDeCatalogo {
   TextColumn get canalTitulo => text().nullable()();
   DateTimeColumn get publicadoEm => dateTime().nullable()();
 
-  TextColumn get aptidao => textEnum<Aptidao>()
-      .withDefault(Constant(Aptidao.naoVerificado.name))();
+  TextColumn get aptidao =>
+      textEnum<Aptidao>().withDefault(Constant(Aptidao.naoVerificado.name))();
 
   TextColumn get motivoInapto => text().nullable()();
   DateTimeColumn get ultimaCheckEm => dateTime().nullable()();
@@ -192,10 +192,29 @@ class RegrasDeTempo extends Table with ChavePrimariaDeTexto, ColunasDeCatalogo {
   IntColumn get horaFim => integer().nullable()();
 
   /// CSV "0,1,2,3,4,5,6", 0 = domingo. SQLite não tem tipo array.
-  TextColumn get diasSemana => text().withDefault(const Constant('0,1,2,3,4,5,6'))();
+  TextColumn get diasSemana =>
+      text().withDefault(const Constant('0,1,2,3,4,5,6'))();
+
+  /// Quantos vídeos seguidos a fila toca antes de pedir uma pausa. `null` =
+  /// a fila não para sozinha.
+  ///
+  /// Não é limite de tempo e não passa pela `PoliticaDeTempo`: não bloqueia
+  /// nada, só encerra a sessão em curso e devolve a criança à home. Existe
+  /// porque a fila roda em loop, e um perfil sem limite diário assistia
+  /// para sempre sem nunca ver uma pausa.
+  IntColumn get videosPorSessao => integer().nullable()();
 }
 
 /// Histórico de reprodução. **Local ao aparelho — não sincroniza** (§3).
+///
+/// O índice não é otimização especulativa: o contador de tempo de tela soma
+/// `segundosAssistidos` do dia a cada 10 segundos enquanto o vídeo roda, e
+/// essa consulta filtra exatamente por `(perfilId, iniciadoEm)`. Sem ele, a
+/// varredura cresce com o histórico inteiro do aparelho — que nunca é podado.
+@TableIndex(
+  name: 'idx_eventos_perfil_inicio',
+  columns: {#perfilId, #iniciadoEm},
+)
 @DataClassName('EventoDeReproducao')
 class EventosDeReproducao extends Table with ChavePrimariaDeTexto {
   TextColumn get perfilId => text().references(PerfisDeCrianca, #id)();
@@ -208,7 +227,8 @@ class EventosDeReproducao extends Table with ChavePrimariaDeTexto {
   /// Precisa ser acumulado de tempo de parede, não lido de
   /// `getCurrentTime()`: arrastar a barra até o fim consumiria o dia inteiro
   /// de uma vez.
-  IntColumn get segundosAssistidos => integer().withDefault(const Constant(0))();
+  IntColumn get segundosAssistidos =>
+      integer().withDefault(const Constant(0))();
 
   /// Onde o vídeo parou. Alimenta o "Continuar assistindo" (§11.2).
   ///
@@ -218,6 +238,32 @@ class EventosDeReproducao extends Table with ChavePrimariaDeTexto {
   IntColumn get posicaoSeg => integer().withDefault(const Constant(0))();
 
   BoolColumn get concluido => boolean().withDefault(const Constant(false))();
+}
+
+/// Tempo extra liberado pelo responsável com PIN, no momento em que o
+/// limite do dia acabou — §9.
+///
+/// Sem `ColunasDeCatalogo` de propósito: é estado do dia NESTE aparelho,
+/// irmão de [EventosDeReproducao], e não viaja na sincronização (§3). O
+/// limite em si ([RegrasDeTempo]) é acordo da família e sincroniza; "hoje a
+/// mãe liberou mais 15 minutos na TV da sala" não é.
+///
+/// Uma linha por concessão, não um contador acumulado: o pai que liberou
+/// três vezes no mesmo dia precisa conseguir ver as três, senão a tela dele
+/// mostra "+45 min" sem dizer que foram três cedidas seguidas.
+@DataClassName('ExtraDeTempo')
+class ExtrasDeTempo extends Table with ChavePrimariaDeTexto {
+  TextColumn get perfilId => text().references(PerfisDeCrianca, #id)();
+
+  /// Meia-noite local do dia a que o crédito pertence.
+  ///
+  /// Guardado já truncado, e não derivado de [concedidoEm] na consulta:
+  /// é o mesmo recorte que a soma do consumo diário usa, e os dois PRECISAM
+  /// concordar sobre onde um dia termina.
+  DateTimeColumn get dia => dateTime()();
+
+  IntColumn get minutos => integer()();
+  DateTimeColumn get concedidoEm => dateTime()();
 }
 
 @DataClassName('RegistroDeSync')
@@ -240,4 +286,39 @@ class ConfiguracaoLocal extends Table with ChavePrimariaDeTexto {
   TextColumn get pinHash => text()();
   TextColumn get pinSalt => text()();
   DateTimeColumn get criadoEm => dateTime()();
+}
+
+/// Tentativas erradas na porta dos pais — §5.
+///
+/// Fica no banco, e não na memória do teclado, porque a memória do teclado
+/// não protegia nada: a criança errava cinco vezes, voltava, dava os três
+/// toques no coelho de novo e recebia um teclado novo, com o contador
+/// zerado. Aqui o atraso sobrevive a fechar a tela e a matar o app.
+///
+/// Uma linha por [PortaDoPin]. Local ao aparelho, sem `ColunasDeCatalogo`:
+/// errar o PIN na TV da sala não bloqueia o tablet.
+@DataClassName('ContagemDeErros')
+class TentativasDoPin extends Table {
+  TextColumn get porta => textEnum<PortaDoPin>()();
+  IntColumn get erros => integer().withDefault(const Constant(0))();
+
+  /// Até quando a porta recusa tentativas. `null` = pode tentar agora.
+  DateTimeColumn get bloqueadoAte => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {porta};
+}
+
+/// Ajustes que valem só para este aparelho, não para a família.
+///
+/// Esconder a barra do Android faz sentido no celular da sala e não no
+/// tablet do pai: por isso fica aqui, sem `ColunasDeCatalogo`, e nunca
+/// viaja na sincronização. No máximo uma linha, com id fixo.
+@DataClassName('AjustesDoAparelhoData')
+class AjustesDoAparelho extends Table with ChavePrimariaDeTexto {
+  /// Barras de status e de navegação do Android escondidas no app inteiro.
+  /// Vem ligado: a barra no meio da abertura e da home é o que motivou o
+  /// ajuste. Um deslize na borda ainda traz a barra de volta por um instante.
+  BoolColumn get esconderBarras =>
+      boolean().withDefault(const Constant(true))();
 }

@@ -84,32 +84,54 @@ class SincronizadorDeFontes {
         return null;
     }
 
+    // Colar de novo o link de um canal já seguido só o sincroniza. Sem
+    // isto viravam duas fontes do mesmo canal, cada vídeo novo chegava duas
+    // vezes ao feed e "Parar de seguir" numa deixava a outra trazendo tudo.
+    final jaSeguida =
+        await (banco.select(banco.fontes)..where(
+              (f) =>
+                  f.familiaId.equals(familiaId) &
+                  f.youtubeId.equals(youtubeId) &
+                  f.ativo.equals(true) &
+                  f.deletadoEm.isNull(),
+            ))
+            .getSingleOrNull();
+    if (jaSeguida != null) {
+      final resultado = await sincronizar(jaSeguida);
+      final atualizada = await (banco.select(
+        banco.fontes,
+      )..where((f) => f.id.equals(jaSeguida.id))).getSingle();
+      return (atualizada, resultado);
+    }
+
     final agora = DateTime.now();
     final id = _uuid.v4();
-    await banco.into(banco.fontes).insert(
-      FontesCompanion.insert(
-        id: id,
-        familiaId: familiaId,
-        tipo: tipo,
-        youtubeId: youtubeId,
-        urlOriginal: urlOriginal,
-        autoAprovar: Value(autoAprovar),
-        criadoEm: agora,
-      ),
-    );
+    await banco
+        .into(banco.fontes)
+        .insert(
+          FontesCompanion.insert(
+            id: id,
+            familiaId: familiaId,
+            tipo: tipo,
+            youtubeId: youtubeId,
+            urlOriginal: urlOriginal,
+            autoAprovar: Value(autoAprovar),
+            criadoEm: agora,
+          ),
+        );
 
-    final fonte = await (banco.select(banco.fontes)
-          ..where((f) => f.id.equals(id)))
-        .getSingle();
+    final fonte = await (banco.select(
+      banco.fontes,
+    )..where((f) => f.id.equals(id))).getSingle();
 
     final resultado = await sincronizar(fonte);
 
     // O sync pode ter preenchido `titulo` e `ultimoSyncEm` — devolver a
     // `fonte` capturada antes disso mostraria a fonte sempre sem título
     // logo depois de cadastrada, até a tela recarregar por outro motivo.
-    final fonteAtualizada = await (banco.select(banco.fontes)
-          ..where((f) => f.id.equals(id)))
-        .getSingle();
+    final fonteAtualizada = await (banco.select(
+      banco.fontes,
+    )..where((f) => f.id.equals(id))).getSingle();
 
     return (fonteAtualizada, resultado);
   }
@@ -119,16 +141,17 @@ class SincronizadorDeFontes {
   Future<ResultadoDeSync> sincronizar(Fonte fonte) async {
     final inicio = DateTime.now();
     final registroId = _uuid.v4();
-    await banco.into(banco.registrosDeSync).insert(
-      RegistrosDeSyncCompanion.insert(
-        id: registroId,
-        fonteId: fonte.id,
-        iniciadoEm: inicio,
-      ),
-    );
+    await banco
+        .into(banco.registrosDeSync)
+        .insert(
+          RegistrosDeSyncCompanion.insert(
+            id: registroId,
+            fonteId: fonte.id,
+            iniciadoEm: inicio,
+          ),
+        );
 
-    final param = fonte.tipo == TipoDeFonte.canal ? 'channel_id' : 'playlist_id';
-    final resposta = await cliente.buscarFeed(param, fonte.youtubeId);
+    final resposta = await _buscarFeed(fonte);
 
     if (resposta == null) {
       final r = ResultadoDeSync(
@@ -141,7 +164,7 @@ class SincronizadorDeFontes {
       return r;
     }
 
-    final feed = LeitorDeFeed.ler(resposta);
+    final feed = resposta;
     if (!feed.ok && feed.itens.isEmpty) {
       final r = ResultadoDeSync(
         fonteId: fonte.id,
@@ -157,6 +180,10 @@ class SincronizadorDeFontes {
     var recusados = 0;
 
     for (final item in feed.itens) {
+      // Shorts não entram: nem para revisão, nem com `autoAprovar`. Na
+      // lista `UULF…` eles já não vêm; isto cobre a playlist (que pode
+      // misturar) e o canal quando a lista só de vídeos não existe.
+      if (item.ehShort) continue;
       final resultado = await importador.importar(
         item.videoId,
         familiaId: fonte.familiaId,
@@ -171,12 +198,13 @@ class SincronizadorDeFontes {
       }
     }
 
-    await (banco.update(banco.fontes)..where((f) => f.id.equals(fonte.id)))
-        .write(
+    await (banco.update(
+      banco.fontes,
+    )..where((f) => f.id.equals(fonte.id))).write(
       FontesCompanion(
         ultimoSyncEm: Value(inicio),
-        titulo: fonte.titulo == null && feed.titulo != null
-            ? Value(feed.titulo)
+        titulo: fonte.titulo == null && _tituloDaFonte(fonte, feed) != null
+            ? Value(_tituloDaFonte(fonte, feed))
             : const Value.absent(),
       ),
     );
@@ -184,9 +212,53 @@ class SincronizadorDeFontes {
     // Feed batendo no teto de 15 é sinal de acervo maior existindo lá fora —
     // a tela precisa avisar o pai que a colagem em massa é o caminho para o
     // resto (§13.3).
-    final r = ResultadoDeSync(fonteId: fonte.id, novos: novos, recusados: recusados);
+    final r = ResultadoDeSync(
+      fonteId: fonte.id,
+      novos: novos,
+      recusados: recusados,
+    );
     await _fecharRegistro(registroId, r, inicio);
     return r;
+  }
+
+  /// O feed já lido da fonte, ou `null` em falha de rede.
+  ///
+  /// Para canal, pede primeiro a lista de uploads SEM Shorts: o id do canal
+  /// com `UC` trocado por `UULF`. Medido em 2026-11-21 contra três canais:
+  /// ela devolve 15 vídeos longos e nenhum Short, enquanto o feed do canal
+  /// gastava até 9 das suas 15 vagas com Shorts — filtrar só o feed do
+  /// canal deixaria o pai com 6 vídeos. Se a lista não existir (o YouTube
+  /// responde 404 em HTML, que o leitor não aceita como feed), volta ao
+  /// feed do canal, e o filtro de [ItemDoFeed.ehShort] faz o resto.
+  Future<ResultadoDoFeed?> _buscarFeed(Fonte fonte) async {
+    if (fonte.tipo == TipoDeFonte.canal) {
+      if (fonte.youtubeId.startsWith('UC')) {
+        final soVideos = await cliente.buscarFeed(
+          'playlist_id',
+          'UULF${fonte.youtubeId.substring(2)}',
+        );
+        if (soVideos != null) {
+          final feed = LeitorDeFeed.ler(soVideos);
+          if (feed.itens.isNotEmpty) return feed;
+        }
+      }
+      final corpo = await cliente.buscarFeed('channel_id', fonte.youtubeId);
+      return corpo == null ? null : LeitorDeFeed.ler(corpo);
+    }
+    final corpo = await cliente.buscarFeed('playlist_id', fonte.youtubeId);
+    return corpo == null ? null : LeitorDeFeed.ler(corpo);
+  }
+
+  /// O nome a mostrar para a fonte.
+  ///
+  /// A lista `UULF…` se chama "Videos", não pelo nome do canal; o autor de
+  /// cada entrada é que é o canal.
+  String? _tituloDaFonte(Fonte fonte, ResultadoDoFeed feed) {
+    if (fonte.tipo == TipoDeFonte.canal) {
+      final autor = feed.itens.firstOrNull?.canalTitulo;
+      if (autor != null && autor.isNotEmpty) return autor;
+    }
+    return feed.titulo;
   }
 
   Future<void> _registrarPosicao(
@@ -194,17 +266,21 @@ class SincronizadorDeFontes {
     String videoId,
     int posicao,
   ) async {
-    final existente = await (banco.select(banco.videosDaFonte)
-          ..where((v) => v.fonteId.equals(fonteId) & v.videoId.equals(videoId)))
-        .getSingleOrNull();
+    final existente =
+        await (banco.select(banco.videosDaFonte)..where(
+              (v) => v.fonteId.equals(fonteId) & v.videoId.equals(videoId),
+            ))
+            .getSingleOrNull();
     if (existente != null) return;
-    await banco.into(banco.videosDaFonte).insert(
-      VideosDaFonteCompanion.insert(
-        fonteId: fonteId,
-        videoId: videoId,
-        posicao: posicao,
-      ),
-    );
+    await banco
+        .into(banco.videosDaFonte)
+        .insert(
+          VideosDaFonteCompanion.insert(
+            fonteId: fonteId,
+            videoId: videoId,
+            posicao: posicao,
+          ),
+        );
   }
 
   Future<void> _fecharRegistro(
@@ -212,9 +288,9 @@ class SincronizadorDeFontes {
     ResultadoDeSync r,
     DateTime inicio,
   ) async {
-    await (banco.update(banco.registrosDeSync)
-          ..where((t) => t.id.equals(registroId)))
-        .write(
+    await (banco.update(
+      banco.registrosDeSync,
+    )..where((t) => t.id.equals(registroId))).write(
       RegistrosDeSyncCompanion(
         terminadoEm: Value(DateTime.now()),
         novos: Value(r.novos),

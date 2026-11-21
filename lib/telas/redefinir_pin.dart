@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../auth/tentativas_da_porta.dart';
 import '../dados/banco.dart';
+import '../dados/enums.dart';
 import 'definir_pin.dart';
 import 'teclado_de_pin.dart';
 
@@ -39,6 +41,11 @@ class RedefinirPin {
           titulo: 'Só pra confirmar: quanto é $a + $b?',
           tamanho: 2,
           mensagemDeErro: 'Não foi essa — tenta de novo.',
+          // Contado no banco como o PIN, e pelo mesmo motivo — mais ainda
+          // aqui: a resposta tem só 2 dígitos (69 somas possíveis) e quem
+          // acerta define um PIN novo. Com o contador preso à tela, reabrir
+          // o desafio até acertar era um jeito de tomar a área de pais.
+          tentativas: TentativasDaPorta(banco, PortaDoPin.desafio),
           aoConferir: (resposta) async {
             final ok = int.tryParse(resposta) == soma;
             if (ok) Navigator.of(context).pop(true);

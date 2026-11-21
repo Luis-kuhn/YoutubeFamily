@@ -19,24 +19,28 @@ void main() {
     required EstadoDoVideo estado,
     required Aptidao aptidao,
   }) async {
-    await banco.into(banco.videos).insert(
-      VideosCompanion.insert(
-        id: 'v1',
-        youtubeId: 'v1xxxxxxxxx',
-        titulo: 'Vídeo',
-        thumbUrl: 'https://i2.ytimg.com/vi/v1/hqdefault.jpg',
-        aptidao: Value(aptidao),
-      ),
-    );
-    await banco.into(banco.videosDaFamilia).insert(
-      VideosDaFamiliaCompanion.insert(
-        id: 'fv-v1',
-        familiaId: 'f1',
-        videoId: 'v1',
-        estado: estado,
-        criadoEm: agora,
-      ),
-    );
+    await banco
+        .into(banco.videos)
+        .insert(
+          VideosCompanion.insert(
+            id: 'v1',
+            youtubeId: 'v1xxxxxxxxx',
+            titulo: 'Vídeo',
+            thumbUrl: 'https://i2.ytimg.com/vi/v1/hqdefault.jpg',
+            aptidao: Value(aptidao),
+          ),
+        );
+    await banco
+        .into(banco.videosDaFamilia)
+        .insert(
+          VideosDaFamiliaCompanion.insert(
+            id: 'fv-v1',
+            familiaId: 'f1',
+            videoId: 'v1',
+            estado: estado,
+            criadoEm: agora,
+          ),
+        );
   }
 
   /// Onde o vídeo aparece, do ponto de vista de quem usa o app.
@@ -51,12 +55,20 @@ void main() {
 
   setUp(() async {
     banco = Banco(NativeDatabase.memory());
-    await banco.into(banco.familias).insert(
-      FamiliasCompanion.insert(id: 'f1', nome: 'Casa', criadaEm: agora),
-    );
-    await banco.into(banco.perfisDeCrianca).insert(
-      PerfisDeCriancaCompanion.insert(id: 'p1', familiaId: 'f1', nome: 'Ana'),
-    );
+    await banco
+        .into(banco.familias)
+        .insert(
+          FamiliasCompanion.insert(id: 'f1', nome: 'Casa', criadaEm: agora),
+        );
+    await banco
+        .into(banco.perfisDeCrianca)
+        .insert(
+          PerfisDeCriancaCompanion.insert(
+            id: 'p1',
+            familiaId: 'f1',
+            nome: 'Ana',
+          ),
+        );
   });
 
   tearDown(() => banco.close());
@@ -84,28 +96,32 @@ void main() {
     });
   });
 
-  test('A ARMADILHA: aprovado + NAO_VERIFICADO desapareceria de tudo', () async {
-    // Este é o buraco que existiria se a importação ligasse `autoAprovar`:
-    // o vídeo entraria já APROVADO, e um pré-voo inconclusivo o deixaria
-    // fora de `pendentes` (que exige estado pendente), fora de
-    // `naoFoiPossivel` (que só olha SEM_EMBED/INDISPONIVEL) e invisível para
-    // a criança (§8 exige aptidao OK).
-    //
-    // É por isso que o caminho de importar NÃO usa `autoAprovar` e deixa o
-    // `Aprovador` promover: a promoção só acontece com o pré-voo OK, então
-    // esta combinação nunca é produzida. O teste guarda a razão.
-    await semear(
-      estado: EstadoDoVideo.aprovado,
-      aptidao: Aptidao.naoVerificado,
-    );
+  test(
+    'A ARMADILHA: aprovado + NAO_VERIFICADO desapareceria de tudo',
+    () async {
+      // Este é o buraco que existiria se a importação ligasse `autoAprovar`:
+      // o vídeo entraria já APROVADO, e um pré-voo inconclusivo o deixaria
+      // fora de `pendentes` (que exige estado pendente), fora de
+      // `naoFoiPossivel` (que só olha SEM_EMBED/INDISPONIVEL) e invisível para
+      // a criança (§8 exige aptidao OK).
+      //
+      // É por isso que o caminho de importar NÃO usa `autoAprovar` e deixa o
+      // `Aprovador` promover: a promoção só acontece com o pré-voo OK, então
+      // esta combinação nunca é produzida. O teste guarda a razão.
+      await semear(
+        estado: EstadoDoVideo.aprovado,
+        aptidao: Aptidao.naoVerificado,
+      );
 
-    expect(
-      await onde(),
-      isEmpty,
-      reason: 'se algum dia esta combinação passar a aparecer em algum '
-          'lugar, ótimo — mas enquanto ela some, ninguém pode criá-la',
-    );
-  });
+      expect(
+        await onde(),
+        isEmpty,
+        reason:
+            'se algum dia esta combinação passar a aparecer em algum '
+            'lugar, ótimo — mas enquanto ela some, ninguém pode criá-la',
+      );
+    },
+  );
 
   test('bloquear tira da criança na hora', () async {
     await semear(estado: EstadoDoVideo.bloqueado, aptidao: Aptidao.ok);

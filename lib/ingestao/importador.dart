@@ -40,11 +40,8 @@ class ResultadoDeImportacao {
 
 /// Importa vídeos para o catálogo — §15, item 2.
 class Importador {
-  Importador({
-    required this.banco,
-    required this.cliente,
-    Uuid? geradorDeId,
-  }) : _uuid = geradorDeId ?? const Uuid();
+  Importador({required this.banco, required this.cliente, Uuid? geradorDeId})
+    : _uuid = geradorDeId ?? const Uuid();
 
   final Banco banco;
   final ClienteYoutube cliente;
@@ -140,9 +137,9 @@ class Importador {
     final oembed = await cliente.oembed(videoId);
     final agora = DateTime.now();
 
-    final existente = await (banco.select(banco.videos)
-          ..where((v) => v.youtubeId.equals(videoId)))
-        .getSingleOrNull();
+    final existente = await (banco.select(
+      banco.videos,
+    )..where((v) => v.youtubeId.equals(videoId))).getSingleOrNull();
 
     final aptidao = aptidaoResultante(existente?.aptidao, oembed.aptidao);
 
@@ -154,28 +151,31 @@ class Importador {
       // simplesmente sumiria, e a tela "Não foi possível adicionar" (§13.4)
       // não teria o que mostrar — o pai ficaria sem saber por que o link
       // que ele colou não apareceu em lugar nenhum.
-      await banco.into(banco.videos).insert(
-        VideosCompanion.insert(
-          id: idInterno,
-          youtubeId: videoId,
-          titulo: dados?.titulo ?? 'Vídeo $videoId',
-          thumbUrl: dados?.thumbUrl ?? ClienteYoutube.thumb(videoId),
-          canalTitulo: Value(dados?.canalTitulo),
-          aptidao: Value(aptidao),
-          motivoInapto: Value(aptidao == Aptidao.ok ? null : oembed.motivo),
-          ultimaCheckEm: Value(agora),
-        ),
-      );
+      await banco
+          .into(banco.videos)
+          .insert(
+            VideosCompanion.insert(
+              id: idInterno,
+              youtubeId: videoId,
+              titulo: dados?.titulo ?? 'Vídeo $videoId',
+              thumbUrl: dados?.thumbUrl ?? ClienteYoutube.thumb(videoId),
+              canalTitulo: Value(dados?.canalTitulo),
+              aptidao: Value(aptidao),
+              motivoInapto: Value(aptidao == Aptidao.ok ? null : oembed.motivo),
+              ultimaCheckEm: Value(agora),
+            ),
+          );
     } else {
-      await (banco.update(banco.videos)..where((v) => v.id.equals(idInterno)))
-          .write(
+      await (banco.update(
+        banco.videos,
+      )..where((v) => v.id.equals(idInterno))).write(
         VideosCompanion(
           titulo: dados == null ? const Value.absent() : Value(dados.titulo),
-          thumbUrl:
-              dados == null ? const Value.absent() : Value(dados.thumbUrl),
+          thumbUrl: dados == null
+              ? const Value.absent()
+              : Value(dados.thumbUrl),
           aptidao: Value(aptidao),
-          motivoInapto:
-              Value(aptidao == Aptidao.ok ? null : oembed.motivo),
+          motivoInapto: Value(aptidao == Aptidao.ok ? null : oembed.motivo),
           ultimaCheckEm: Value(agora),
         ),
       );
@@ -193,8 +193,7 @@ class Importador {
       entrada: entrada,
       videoId: idInterno,
       aptidao: aptidao,
-      importado: aptidao != Aptidao.semEmbed &&
-          aptidao != Aptidao.indisponivel,
+      importado: aptidao != Aptidao.semEmbed && aptidao != Aptidao.indisponivel,
       motivo: aoVivo
           ? 'Adicionado, mas é transmissão ao vivo — a duração muda e o '
                 'conteúdo não passou por revisão antes de ir ao ar.'
@@ -209,32 +208,69 @@ class Importador {
     required bool autoAprovar,
     required DateTime agora,
   }) async {
-    final ja = await (banco.select(banco.videosDaFamilia)
-          ..where((f) => f.familiaId.equals(familiaId) & f.videoId.equals(videoId)))
-        .getSingleOrNull();
+    final ja =
+        await (banco.select(banco.videosDaFamilia)..where(
+              (f) => f.familiaId.equals(familiaId) & f.videoId.equals(videoId),
+            ))
+            .getSingleOrNull();
 
     // Recolar um link não pode desfazer decisão já tomada: sem isto, colar
     // de novo um vídeo aprovado o devolveria para a fila de pendentes, e
     // colar um bloqueado o desbloquearia.
-    if (ja != null && ja.deletadoEm == null) return;
-
-    if (ja != null) {
-      await (banco.update(banco.videosDaFamilia)..where((f) => f.id.equals(ja.id)))
-          .write(const VideosDaFamiliaCompanion(deletadoEm: Value(null)));
+    //
+    // Pendente não é decisão, e de onde ele veio decide quem o libera (ver
+    // `Banco.paraRevisar`). Upload de canal esperando revisão que o pai
+    // cola à mão foi escolhido por ele: perde a origem e segue para o
+    // pré-voo. Sem isto, a tela diria "1 link adicionado" e o vídeo ficaria
+    // parado na revisão, esperando um segundo "sim" do mesmo pai.
+    if (ja != null && ja.deletadoEm == null) {
+      if (ja.estado == EstadoDoVideo.pendente &&
+          ja.origemFonteId != null &&
+          fonteId == null) {
+        await (banco.update(
+          banco.videosDaFamilia,
+        )..where((f) => f.id.equals(ja.id))).write(
+          VideosDaFamiliaCompanion(
+            origemFonteId: const Value(null),
+            atualizadoEm: Value(agora),
+          ),
+        );
+      }
       return;
     }
 
-    await banco.into(banco.videosDaFamilia).insert(
-      VideosDaFamiliaCompanion.insert(
-        id: _uuid.v4(),
-        familiaId: familiaId,
-        videoId: videoId,
-        estado: autoAprovar ? EstadoDoVideo.aprovado : EstadoDoVideo.pendente,
-        origemFonteId: Value(fonteId),
-        aprovadoEm: Value(autoAprovar ? agora : null),
-        criadoEm: agora,
-      ),
-    );
+    if (ja != null) {
+      await (banco.update(
+        banco.videosDaFamilia,
+      )..where((f) => f.id.equals(ja.id))).write(
+        VideosDaFamiliaCompanion(
+          deletadoEm: const Value(null),
+          // Um pendente que volta herda a origem de quem o trouxe AGORA. O
+          // canal de antes pode já ter sido deixado de seguir — e foi isso
+          // que o apagou.
+          origemFonteId: ja.estado == EstadoDoVideo.pendente
+              ? Value(fonteId)
+              : const Value.absent(),
+        ),
+      );
+      return;
+    }
+
+    await banco
+        .into(banco.videosDaFamilia)
+        .insert(
+          VideosDaFamiliaCompanion.insert(
+            id: _uuid.v4(),
+            familiaId: familiaId,
+            videoId: videoId,
+            estado: autoAprovar
+                ? EstadoDoVideo.aprovado
+                : EstadoDoVideo.pendente,
+            origemFonteId: Value(fonteId),
+            aprovadoEm: Value(autoAprovar ? agora : null),
+            criadoEm: agora,
+          ),
+        );
   }
 
   /// Como a aptidão evolui quando um vídeo é reconsultado.

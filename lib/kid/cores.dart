@@ -28,10 +28,7 @@ class CoresCrianca {
 
   /// Sombra sólida deslocada — o traço que define o visual (§10). Sem blur,
   /// de propósito: é o que dá o efeito "adesivo".
-  static List<BoxShadow> sombra({
-    double y = 6,
-    double opacidade = 0.13,
-  }) => [
+  static List<BoxShadow> sombra({double y = 6, double opacidade = 0.13}) => [
     BoxShadow(
       color: Color.fromRGBO(160, 140, 180, opacidade),
       offset: Offset(0, y),

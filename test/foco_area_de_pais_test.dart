@@ -24,31 +24,37 @@ void main() {
   final agora = DateTime.utc(2026, 9, 5, 12);
 
   Future<void> semearVideoLiberado(String id) async {
-    await banco.into(banco.videos).insert(
-      VideosCompanion.insert(
-        id: id,
-        youtubeId: '${id}xxxxxxxxxx'.substring(0, 11),
-        titulo: 'Vídeo $id',
-        thumbUrl: 'https://i2.ytimg.com/vi/$id/hqdefault.jpg',
-        aptidao: const Value(Aptidao.ok),
-      ),
-    );
-    await banco.into(banco.videosDaFamilia).insert(
-      VideosDaFamiliaCompanion.insert(
-        id: 'fv-$id',
-        familiaId: 'f1',
-        videoId: id,
-        estado: EstadoDoVideo.aprovado,
-        criadoEm: agora,
-      ),
-    );
+    await banco
+        .into(banco.videos)
+        .insert(
+          VideosCompanion.insert(
+            id: id,
+            youtubeId: '${id}xxxxxxxxxx'.substring(0, 11),
+            titulo: 'Vídeo $id',
+            thumbUrl: 'https://i2.ytimg.com/vi/$id/hqdefault.jpg',
+            aptidao: const Value(Aptidao.ok),
+          ),
+        );
+    await banco
+        .into(banco.videosDaFamilia)
+        .insert(
+          VideosDaFamiliaCompanion.insert(
+            id: 'fv-$id',
+            familiaId: 'f1',
+            videoId: id,
+            estado: EstadoDoVideo.aprovado,
+            criadoEm: agora,
+          ),
+        );
   }
 
   setUp(() async {
     banco = Banco(NativeDatabase.memory());
-    await banco.into(banco.familias).insert(
-      FamiliasCompanion.insert(id: 'f1', nome: 'Casa', criadaEm: agora),
-    );
+    await banco
+        .into(banco.familias)
+        .insert(
+          FamiliasCompanion.insert(id: 'f1', nome: 'Casa', criadaEm: agora),
+        );
     ModoTv.ativo.value = true;
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
@@ -143,6 +149,74 @@ void main() {
     );
   });
 
+  testWidgets('o controle alcança Liberar, Bloquear e Parar de seguir', (
+    tester,
+  ) async {
+    // Sincronizada agora: a tela só procura vídeo novo em fonte vencida, e
+    // num teste de unidade a rede responde 400 para tudo.
+    await banco
+        .into(banco.fontes)
+        .insert(
+          FontesCompanion.insert(
+            id: 'canal',
+            familiaId: 'f1',
+            tipo: TipoDeFonte.canal,
+            youtubeId: 'UCxxxxxxxxxxxxxxxxxxxxxx',
+            urlOriginal: 'x',
+            titulo: const Value('Galinha Pintadinha'),
+            ultimoSyncEm: Value(DateTime.now()),
+            criadoEm: agora,
+          ),
+        );
+    await banco
+        .into(banco.videos)
+        .insert(
+          VideosCompanion.insert(
+            id: 'novo',
+            youtubeId: 'novoxxxxxxx',
+            titulo: 'Vídeo novo do canal',
+            thumbUrl: 'https://i2.ytimg.com/vi/novo/hqdefault.jpg',
+          ),
+        );
+    await banco
+        .into(banco.videosDaFamilia)
+        .insert(
+          VideosDaFamiliaCompanion.insert(
+            id: 'fv-novo',
+            familiaId: 'f1',
+            videoId: 'novo',
+            estado: EstadoDoVideo.pendente,
+            origemFonteId: const Value('canal'),
+            criadoEm: agora,
+          ),
+        );
+    await montar(tester);
+
+    expect(find.text('🆕 Novos dos canais (1)'), findsOneWidget);
+    // Nada disto é pré-voo: o vídeo do canal não pode ter entrado em
+    // "Ainda verificando", que liberaria sozinho.
+    expect(find.text('⏳ Ainda verificando (0)'), findsOneWidget);
+
+    final vistos = await varrer(
+      tester,
+      LogicalKeyboardKey.arrowDown,
+      passos: 20,
+    );
+    vistos.addAll(await varrer(tester, LogicalKeyboardKey.arrowRight));
+    vistos.addAll(await varrer(tester, LogicalKeyboardKey.arrowUp, passos: 20));
+    vistos.addAll(await varrer(tester, LogicalKeyboardKey.arrowRight));
+
+    expect(vistos, contains('liberar-novo'));
+    expect(vistos, contains('bloquear-novo'));
+    expect(vistos, contains('parar-de-seguir-canal'));
+    // A seção dos canais é a última da lista e só é construída quando o
+    // foco rola até ela — por isso a conferência vem depois da varredura.
+    expect(
+      find.text('Galinha Pintadinha', skipOffstage: false),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('o controle alcança Adicionar e o menu lateral', (tester) async {
     await montar(tester);
 
@@ -154,7 +228,8 @@ void main() {
     expect(
       vistos.where((v) => v.startsWith('rail-')),
       isNotEmpty,
-      reason: 'sem chegar no rail não há como sair da área de pais nem '
+      reason:
+          'sem chegar no rail não há como sair da área de pais nem '
           'abrir Categorias e Perfis',
     );
   });
@@ -178,11 +253,13 @@ void main() {
     await tecla(tester, LogicalKeyboardKey.select);
 
     expect(
-      find.byType(EditableText).evaluate().any(
-        (e) => (e.widget as EditableText).focusNode.hasFocus,
-      ),
+      find
+          .byType(EditableText)
+          .evaluate()
+          .any((e) => (e.widget as EditableText).focusNode.hasFocus),
       isTrue,
-      reason: 'ativar de propósito tem que abrir o teclado — senão não há '
+      reason:
+          'ativar de propósito tem que abrir o teclado — senão não há '
           'como digitar nada',
     );
   });

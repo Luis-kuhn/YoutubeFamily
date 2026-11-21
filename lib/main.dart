@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
@@ -6,6 +8,7 @@ import 'dados/banco.dart';
 import 'dados/familia_local.dart';
 import 'telas/seletor_de_perfil.dart';
 import 'ui/abertura.dart';
+import 'ui/barras_do_sistema.dart';
 import 'ui/modo_tv.dart';
 
 Future<void> main() async {
@@ -22,6 +25,11 @@ Future<void> main() async {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
+
+  // Escondidas antes do primeiro quadro, para a abertura já nascer em tela
+  // cheia. A escolha gravada pelo pai só chega quando o banco abrir — se for
+  // "mostrar", as barras voltam ali.
+  unawaited(BarrasDoSistema.aplicar());
 
   // Antes do primeiro quadro, senão a TV abre com um item focado e nenhum
   // anel desenhado.
@@ -85,7 +93,12 @@ class _RaizDoAppState extends State<RaizDoApp> {
     // tocar: os quase seis segundos de vídeo cobrem a preparação da família
     // com folga, e o app fica pronto antes de alguém notar que esperou.
     _banco = Banco();
-    _pronto = FamiliaLocal.garantir(_banco);
+    _pronto = Future.wait([
+      FamiliaLocal.garantir(_banco),
+      _banco.esconderBarrasDoSistema().then(
+        (esconder) => BarrasDoSistema.definir(esconder: esconder),
+      ),
+    ]).then((_) {});
   }
 
   @override
@@ -102,10 +115,8 @@ class _RaizDoAppState extends State<RaizDoApp> {
       // frouxas, e aí a abertura encolheria para o tamanho do vídeo no meio
       // da tela durante o cruzamento. Com `expand` as duas telas ocupam a
       // tela inteira, que é o que faz o corte parecer um corte.
-      layoutBuilder: (atual, anteriores) => Stack(
-        fit: StackFit.expand,
-        children: [...anteriores, ?atual],
-      ),
+      layoutBuilder: (atual, anteriores) =>
+          Stack(fit: StackFit.expand, children: [...anteriores, ?atual]),
       child: _aberturaTerminou ? _conteudo() : _abertura(),
     );
   }

@@ -1,0 +1,8 @@
+[
+  {"id": "gancho", "voz": "V1", "texto": "Você escolheu o primeiro vídeo. Quem escolheu o quinto?"},
+  {"id": "domino", "voz": "V1", "texto": "Você colocou um desenho. O próximo veio sozinho. E o próximo. E o próximo."},
+  {"id": "ninguem", "voz": "V1", "texto": "Não foi você. Não foi seu filho. Foi a reprodução automática."},
+  {"id": "virada", "voz": "V1", "texto": "No Seif Iutúbi, o próximo vídeo vem da lista que você montou. Só dela. Nada de fora entra.",
+   "trocas": {"Seif Iutúbi": "SafeYoutube"}},
+  {"id": "cta", "voz": "V1", "texto": "Você escolhe. Eles assistem."}
+]

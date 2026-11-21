@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../auth/pin.dart';
+import '../auth/tentativas_da_porta.dart';
 import '../kid/cores.dart';
 import '../ui/escala.dart';
 import '../ui/item_focavel.dart';
@@ -18,6 +18,7 @@ class TecladoDePin extends StatefulWidget {
     super.key,
     this.aoDefinir,
     this.aoConferir,
+    this.tentativas,
     this.titulo = 'Digite o PIN',
     this.tamanho = 4,
     this.mensagemDeErro = 'PIN incorreto.',
@@ -25,6 +26,10 @@ class TecladoDePin extends StatefulWidget {
   }) : assert(
          (aoDefinir == null) != (aoConferir == null),
          'passe exatamente um dos dois: aoDefinir ou aoConferir',
+       ),
+       assert(
+         (aoConferir == null) == (tentativas == null),
+         'conferir sem contar erros deixaria tentar sem limite',
        );
 
   /// Modo "criar": recebe o PIN já digitado (tamanho [tamanho]).
@@ -39,6 +44,12 @@ class TecladoDePin extends StatefulWidget {
   /// desafio de "esqueci o PIN" (`RedefinirPin`) — os dois são só "o que
   /// foi digitado está certo ou não".
   final Future<bool> Function(String resposta)? aoConferir;
+
+  /// Onde os erros do modo "conferir" são contados. Obrigatório nele.
+  ///
+  /// Vem de fora, e não de um contador deste `State`, porque um contador
+  /// daqui morria com a tela: fechar e reabrir o teclado zerava o atraso.
+  final TentativasDaPorta? tentativas;
 
   final String titulo;
 
@@ -57,7 +68,6 @@ class TecladoDePin extends StatefulWidget {
 }
 
 class _TecladoDePinState extends State<TecladoDePin> {
-  final _limite = LimiteDeTentativas();
   String _digitos = '';
   String? _erro;
   bool _conferindo = false;
@@ -79,36 +89,47 @@ class _TecladoDePinState extends State<TecladoDePin> {
   }
 
   Future<void> _finalizar() async {
-    final espera = _limite.espera;
-    if (espera != null) {
-      setState(() {
-        _erro = 'Muitas tentativas. Espere ${espera.inSeconds}s.';
-        _digitos = '';
-      });
-      return;
-    }
-
     if (!_ehConferencia) {
       widget.aoDefinir!(_digitos);
       return;
     }
 
+    final tentativas = widget.tentativas!;
     setState(() => _conferindo = true);
-    final ok = await widget.aoConferir!(_digitos);
-    if (!mounted) return;
 
-    if (ok) {
-      _limite.registrarAcerto();
+    final espera = await tentativas.espera();
+    if (!mounted) return;
+    if (espera != null) {
+      setState(() {
+        _conferindo = false;
+        _erro = 'Muitas tentativas. Espere ${_segundos(espera)}s.';
+        _digitos = '';
+      });
       return;
     }
 
-    _limite.registrarErro();
+    final ok = await widget.aoConferir!(_digitos);
+
+    // Registra antes de olhar `mounted`: se a criança apertou "voltar"
+    // enquanto o hash rodava, o erro conta do mesmo jeito — senão sair no
+    // meio da conferência seria um jeito de tentar de graça.
+    if (ok) {
+      await tentativas.acertou();
+      return;
+    }
+    await tentativas.errou();
+    if (!mounted) return;
+
     setState(() {
       _conferindo = false;
       _digitos = '';
       _erro = widget.mensagemDeErro;
     });
   }
+
+  /// Arredonda para cima: com 4,2 s faltando, "Espere 4s" mente por um
+  /// segundo, e o adulto que obedece à risca toma outro bloqueio.
+  static int _segundos(Duration d) => (d.inMilliseconds / 1000).ceil();
 
   @override
   Widget build(BuildContext context) {

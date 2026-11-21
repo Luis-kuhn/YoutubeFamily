@@ -6,6 +6,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import 'end_guard.dart';
 import 'preflight.dart';
+import 'vigia_de_carregamento.dart';
 
 /// Player travado — §7.2.
 ///
@@ -36,6 +37,12 @@ class SafePlayer extends StatefulWidget {
     this.telaCheia = false,
     this.aoAvancar,
     this.tituloDoProximo,
+    this.aoTocarOuPausar,
+    this.aoProgredir,
+    this.tempoEsgotado = false,
+    this.tituloDoBloqueio = 'Acabou o tempo de hoje',
+    this.aoPedirMaisTempo,
+    this.aviso,
   });
 
   final YoutubePlayerController controller;
@@ -73,6 +80,40 @@ class SafePlayer extends StatefulWidget {
   /// Nome do vídeo que vem a seguir, só para mostrar na contagem.
   final String? tituloDoProximo;
 
+  /// O vídeo entrou ou saiu de `playing` — §9.
+  ///
+  /// É o único sinal do app que diz se o vídeo está DE FATO rodando, e é
+  /// dele que o contador de tempo de tela tira o relógio de parede.
+  final void Function(bool tocando)? aoTocarOuPausar;
+
+  /// Onde o vídeo está, a cada ~250 ms. Alimenta o "Continuar assistindo".
+  ///
+  /// Quem recebe só deve guardar em memória: gravar aqui seria escrever no
+  /// banco quatro vezes por segundo (ver `_aoMudarPosicao`).
+  final void Function(Duration posicao)? aoProgredir;
+
+  /// Acabou o tempo de tela — §9. Cobre o vídeo e trava os controles.
+  final bool tempoEsgotado;
+
+  /// O recado da cobertura. Quem chama sabe o MOTIVO do bloqueio; aqui só se
+  /// desenha o texto — "acabou o tempo" e "não é hora de assistir" pedem
+  /// ações diferentes do adulto, e trocar um pelo outro manda o pai mexer no
+  /// limite errado.
+  final String tituloDoBloqueio;
+
+  /// Pedido de mais tempo, que só um adulto com PIN atravessa.
+  ///
+  /// Chega pela TECLA OK, não por botão: ver `_camadas`.
+  final VoidCallback? aoPedirMaisTempo;
+
+  /// Recado curto por cima do vídeo enquanto ele toca — "faltam 2
+  /// minutinhos". `null` = nada.
+  ///
+  /// Fica nas camadas e não num `Stack` de quem chama pelo motivo do
+  /// comentário de topo da classe: fora do `controlsBuilder` ele ficaria
+  /// embaixo da WebView, invisível no aparelho.
+  final String? aviso;
+
   @override
   State<SafePlayer> createState() => _SafePlayerState();
 }
@@ -94,6 +135,9 @@ class _SafePlayerState extends State<SafePlayer> {
   bool _controlesVisiveis = true;
   ResultadoPreVoo? _falha;
 
+  /// Sem isto, vídeo que não toca nem erra (restrição de idade) deixava a
+  /// criança olhando o carregando para sempre — ver [VigiaDeCarregamento].
+  late final _vigia = VigiaDeCarregamento(aoEsgotar: _aoEsgotarCarregamento);
 
   /// Espera até o avanço automático — §7.4 fixa 6s; aqui é mais curto (3s)
   /// porque não há botão manual para cancelar: quanto menor a espera, menos
@@ -129,8 +173,21 @@ class _SafePlayerState extends State<SafePlayer> {
   /// `loadVideoById` é o método da própria IFrame API para "carregar e
   /// tocar agora", sem exigir orquestrar duas chamadas separadas — resolve
   /// os dois problemas de uma vez.
-  Future<void> _carregarECorrer(String videoId) =>
-      widget.controller.loadVideoById(videoId: videoId);
+  Future<void> _carregarECorrer(String videoId) {
+    // Começa a contar ANTES da chamada: o `loadVideoById` em si pode ficar
+    // preso até a ponte JS da WebView existir, e é justamente isso que o
+    // teto frio cobre.
+    if (!widget.tempoEsgotado) _vigia.vigiar();
+    return widget.controller.loadVideoById(videoId: videoId);
+  }
+
+  /// O vídeo não começou a tocar dentro do teto — mesmo caminho de um erro
+  /// do player: aviso na tela e avanço para o próximo da fila.
+  void _aoEsgotarCarregamento(ResultadoPreVoo falha) {
+    if (!mounted || widget.tempoEsgotado || _falha != null) return;
+    setState(() => _falha = falha);
+    _agendarAvanco();
+  }
 
   @override
   void didUpdateWidget(SafePlayer anterior) {
@@ -150,6 +207,7 @@ class _SafePlayerState extends State<SafePlayer> {
 
   @override
   void dispose() {
+    _vigia.parar();
     unawaited(_posicoes?.cancel());
     unawaited(_valores?.cancel());
     _esconderControles?.cancel();
@@ -220,6 +278,7 @@ class _SafePlayerState extends State<SafePlayer> {
       _posicao = estado.position;
     }
 
+    widget.aoProgredir?.call(estado.position);
 
     if (widget.corteAtivo && !_chegouAoFim) {
       final cortar = EndGuard.deveCortar(
@@ -258,9 +317,9 @@ class _SafePlayerState extends State<SafePlayer> {
   /// que causou o erro 2 ("id inválido") num vídeo válido, medido no
   /// aparelho.
 
-
   void _aoMudarEstado(YoutubePlayerValue valor) {
     if (!mounted) return;
+    _vigia.aoMudarEstado(valor);
 
     if (valor.hasError) {
       // §7.3 tempo 2: marcar a aptidão, pular para o próximo da fila e avisar
@@ -275,6 +334,7 @@ class _SafePlayerState extends State<SafePlayer> {
     if (tocando != _tocando) {
       setState(() => _tocando = tocando);
       _agendarOcultacao();
+      widget.aoTocarOuPausar?.call(tocando);
     }
 
     // Rede de proteção: se o vídeo chegar ao fim mesmo assim, o card entra.
@@ -285,6 +345,11 @@ class _SafePlayerState extends State<SafePlayer> {
   }
 
   Future<void> _alternar() async {
+    // Com o tempo esgotado, play não é uma opção: sem esta saída a criança
+    // aperta OK e o vídeo volta a tocar por baixo da própria cobertura que
+    // diz que acabou.
+    if (widget.tempoEsgotado) return;
+
     // Pergunta o estado ao player em vez de confiar no nosso `_tocando`.
     //
     // `_tocando` é atualizado pelo stream de valores, e medido no emulador
@@ -390,6 +455,20 @@ class _SafePlayerState extends State<SafePlayer> {
 
     final tecla = evento.logicalKey;
 
+    // Com o tempo esgotado, a única tecla viva é o OK, e ele passa a
+    // significar "chamar um adulto". Pular ±10 s e play/pause ficam inertes:
+    // a cobertura não pode ser um estado do qual a criança consiga sair.
+    if (widget.tempoEsgotado) {
+      if (tecla == LogicalKeyboardKey.select ||
+          tecla == LogicalKeyboardKey.enter ||
+          tecla == LogicalKeyboardKey.space ||
+          tecla == LogicalKeyboardKey.gameButtonA) {
+        widget.aoPedirMaisTempo?.call();
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+
     if (tecla == LogicalKeyboardKey.select ||
         tecla == LogicalKeyboardKey.enter ||
         tecla == LogicalKeyboardKey.space ||
@@ -425,14 +504,55 @@ class _SafePlayerState extends State<SafePlayer> {
   }
 
   /// Pula para frente ou para trás, sem sair do vídeo.
-  Future<void> _pular(Duration quanto) async {
-    final destino = _posicao + quanto;
-    final limitado = destino < Duration.zero ? Duration.zero : destino;
+  Future<void> _pular(Duration quanto) => _irPara(_posicao + quanto);
+
+  /// Leva o vídeo a [destino] — usado pelas setas e pela barra de tempo.
+  ///
+  /// O destino nunca passa do ponto de corte do `EndGuard`: pular para o
+  /// fim de verdade deixaria o YouTube desenhar a grade de sugestões antes
+  /// do próximo tick de posição pausar. Parando no corte, quem entra é o
+  /// nosso card de fim, como se o vídeo tivesse terminado sozinho.
+  Future<void> _irPara(Duration destino) async {
+    if (widget.tempoEsgotado || _chegouAoFim) return;
+
+    final corte = EndGuard.pontoDeCorte(_duracao) ?? _duracao;
+    var limitado = destino < Duration.zero ? Duration.zero : destino;
+    if (corte > Duration.zero && limitado > corte) limitado = corte;
+
+    setState(() => _posicao = limitado);
     await widget.controller.seekTo(
       seconds: limitado.inMilliseconds / 1000,
       allowSeekAhead: true,
     );
     _mostrarControlesUmMomento();
+  }
+
+  /// Posição sob o dedo enquanto a criança arrasta a barra; `null` fora do
+  /// arrasto. O `seekTo` só vai na hora de soltar — um por movimento de dedo
+  /// faria o player buscar dezenas de vezes por segundo.
+  Duration? _arrastando;
+
+  Duration _posicaoNaBarra(double x, double largura) {
+    if (largura <= 0 || _duracao <= Duration.zero) return Duration.zero;
+    final fracao = (x / largura).clamp(0.0, 1.0);
+    return Duration(milliseconds: (_duracao.inMilliseconds * fracao).round());
+  }
+
+  void _arrastarPara(double x, double largura) {
+    // Sem duração conhecida não há para onde ir — e um toque aqui viraria
+    // `seekTo(0)`, mandando a criança de volta ao começo.
+    if (_duracao <= Duration.zero || widget.tempoEsgotado || _chegouAoFim) {
+      return;
+    }
+    // Enquanto o dedo está na barra, ela não pode sumir debaixo dele.
+    _esconderControles?.cancel();
+    setState(() => _arrastando = _posicaoNaBarra(x, largura));
+  }
+
+  void _soltarArrasto() {
+    final destino = _arrastando;
+    setState(() => _arrastando = null);
+    if (destino != null) unawaited(_irPara(destino));
   }
 
   /// As camadas 2, 3 e 4 — tudo que precisa ficar VISUALMENTE acima do
@@ -449,15 +569,82 @@ class _SafePlayerState extends State<SafePlayer> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.telaCheia ? _mostrarControlesUmMomento : _alternar,
           ),
-          if (_falha != null) _Cobertura(child: _erro()),
-          if (_falha == null && _chegouAoFim) _Cobertura(child: _cardDeFim()),
+          // Precedência sobre tudo: um erro de player ou o card de fim não
+          // podem tapar o aviso de que o tempo acabou, senão a criança fica
+          // olhando uma tela que promete o próximo vídeo e nunca avança.
+          if (widget.tempoEsgotado) _Cobertura(child: _fimDoTempo()),
+          if (!widget.tempoEsgotado && _falha != null)
+            _Cobertura(child: _erro()),
+          if (!widget.tempoEsgotado && _falha == null && _chegouAoFim)
+            _Cobertura(child: _cardDeFim()),
           if (widget.telaCheia &&
+              !widget.tempoEsgotado &&
               _falha == null &&
               !_chegouAoFim &&
               _controlesVisiveis)
             _barraFlutuante(),
+          // Independe dos controles: some com eles em 3 s, e um aviso que
+          // só aparece quando a criança mexe no controle não avisa ninguém.
+          // Do lado direito porque o esquerdo é do botão de voltar.
+          if (widget.aviso != null && !widget.tempoEsgotado)
+            Positioned(top: 16, right: 16, child: _selo(widget.aviso!)),
         ],
       ),
+    );
+  }
+
+  Widget _selo(String texto) {
+    return IgnorePointer(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: _rosaForte.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          '⏰ $texto',
+          style: const TextStyle(
+            color: _tinta,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A cobertura de "acabou o tempo de hoje" — §9.
+  ///
+  /// **Não tem botão, e isso não é esquecimento.** Todo este `controlsBuilder`
+  /// mora dentro do `ExcludeFocus` que protege a WebView (ver o comentário do
+  /// `build`), então um `BotaoFocavel` aqui jamais receberia o foco do
+  /// controle remoto — na TV seria um botão que a seta nunca alcança. O
+  /// caminho do pedido é a tecla OK, tratada em `_aoTeclar`, que fica por
+  /// fora daquele `ExcludeFocus`.
+  Widget _fimDoTempo() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('🐰', style: TextStyle(fontSize: 44)),
+        const SizedBox(height: 8),
+        Text(
+          widget.tituloDoBloqueio,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (widget.aoPedirMaisTempo != null) ...[
+          const SizedBox(height: 6),
+          const Text(
+            'Peça para um adulto apertar OK',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: 13),
+          ),
+        ],
+      ],
     );
   }
 
@@ -576,17 +763,17 @@ class _SafePlayerState extends State<SafePlayer> {
 
   Widget _controles({bool sobreVideo = false}) {
     final total = _duracao.inMilliseconds;
+    final mostrada = _arrastando ?? _posicao;
     final progresso = total <= 0
         ? 0.0
-        : (_posicao.inMilliseconds / total).clamp(0.0, 1.0);
+        : (mostrada.inMilliseconds / total).clamp(0.0, 1.0);
+    final corDaBarra = sobreVideo ? Colors.white : _rosaForte;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       constraints: const BoxConstraints(maxWidth: 640),
       decoration: BoxDecoration(
-        color: sobreVideo
-            ? Colors.black.withValues(alpha: 0.55)
-            : Colors.white,
+        color: sobreVideo ? Colors.black.withValues(alpha: 0.55) : Colors.white,
         borderRadius: BorderRadius.circular(999),
         boxShadow: sobreVideo
             ? null
@@ -617,21 +804,64 @@ class _SafePlayerState extends State<SafePlayer> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: LinearProgressIndicator(
-              value: progresso,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(999),
-              backgroundColor: sobreVideo
-                  ? Colors.white.withValues(alpha: 0.3)
-                  : const Color(0xFFF0EAF5),
-              valueColor: AlwaysStoppedAnimation(
-                sobreVideo ? Colors.white : _rosaForte,
-              ),
+            // Tocar ou arrastar a barra leva o vídeo àquele ponto. A área de
+            // toque (36px) é bem mais alta que a barra desenhada (8px): dedo
+            // de criança não acerta uma linha fina.
+            child: LayoutBuilder(
+              builder: (context, limites) {
+                final largura = limites.maxWidth;
+                return GestureDetector(
+                  key: const Key('barra-de-tempo'),
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (d) => _arrastarPara(d.localPosition.dx, largura),
+                  onTapUp: (_) => _soltarArrasto(),
+                  onTapCancel: () => setState(() => _arrastando = null),
+                  onHorizontalDragStart: (d) =>
+                      _arrastarPara(d.localPosition.dx, largura),
+                  onHorizontalDragUpdate: (d) =>
+                      _arrastarPara(d.localPosition.dx, largura),
+                  onHorizontalDragEnd: (_) => _soltarArrasto(),
+                  onHorizontalDragCancel: () =>
+                      setState(() => _arrastando = null),
+                  child: SizedBox(
+                    height: 36,
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      clipBehavior: Clip.none,
+                      children: [
+                        LinearProgressIndicator(
+                          value: progresso,
+                          minHeight: 8,
+                          borderRadius: BorderRadius.circular(999),
+                          backgroundColor: sobreVideo
+                              ? Colors.white.withValues(alpha: 0.3)
+                              : const Color(0xFFF0EAF5),
+                          valueColor: AlwaysStoppedAnimation(corDaBarra),
+                        ),
+                        Positioned(
+                          left: (largura * progresso - 9).clamp(
+                            0.0,
+                            (largura - 18).clamp(0.0, double.infinity),
+                          ),
+                          child: Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: corDaBarra,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(width: 12),
           Text(
-            '${_mmss(_posicao)} / ${_mmss(_duracao)}',
+            '${_mmss(mostrada)} / ${_mmss(_duracao)}',
             style: TextStyle(
               color: sobreVideo ? Colors.white : _tinta,
               fontWeight: FontWeight.w700,
@@ -701,9 +931,7 @@ class _PulsandoTresPontosState extends State<_PulsandoTresPontos>
       builder: (context, _) {
         return Row(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < 3; i++) _ponto(i),
-          ],
+          children: [for (var i = 0; i < 3; i++) _ponto(i)],
         );
       },
     );

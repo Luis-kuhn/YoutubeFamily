@@ -31,20 +31,24 @@ void main() {
 
   setUp(() async {
     banco = Banco(NativeDatabase.memory());
-    await banco.into(banco.familias).insert(
-      FamiliasCompanion.insert(
-        id: 'f1',
-        nome: 'Casa',
-        criadaEm: DateTime.utc(2026, 8, 30),
-      ),
-    );
-    await banco.into(banco.perfisDeCrianca).insert(
-      PerfisDeCriancaCompanion.insert(
-        id: 'p1',
-        familiaId: 'f1',
-        nome: 'Heloisa',
-      ),
-    );
+    await banco
+        .into(banco.familias)
+        .insert(
+          FamiliasCompanion.insert(
+            id: 'f1',
+            nome: 'Casa',
+            criadaEm: DateTime.utc(2026, 8, 30),
+          ),
+        );
+    await banco
+        .into(banco.perfisDeCrianca)
+        .insert(
+          PerfisDeCriancaCompanion.insert(
+            id: 'p1',
+            familiaId: 'f1',
+            nome: 'Heloisa',
+          ),
+        );
     perfil = await (banco.select(
       banco.perfisDeCrianca,
     )..where((p) => p.id.equals('p1'))).getSingle();
@@ -69,7 +73,9 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      MaterialApp(home: HomeCrianca(banco: banco, perfil: perfil)),
+      MaterialApp(
+        home: HomeCrianca(banco: banco, perfil: perfil),
+      ),
     );
     // `pumpAndSettle` não serve aqui: o mascote e as nuvens animam em laço
     // infinito, então a árvore nunca fica quieta e o teste estoura o teto de
@@ -103,7 +109,8 @@ void main() {
     expect(
       focado(),
       'rail-Perfil',
-      reason: 'Perfil é a saída para o seletor — ficar inalcançável prende '
+      reason:
+          'Perfil é a saída para o seletor — ficar inalcançável prende '
           'a criança dentro do perfil errado',
     );
   });
@@ -118,7 +125,8 @@ void main() {
       expect(
         focado(),
         startsWith('rail-'),
-        reason: 'seta $i saiu do rail e caiu num alvo que não devia ser '
+        reason:
+            'seta $i saiu do rail e caiu num alvo que não devia ser '
             'focável por controle',
       );
     }
@@ -136,11 +144,13 @@ void main() {
     // O campo passa a ser focável e recebe o foco — é o único caminho até
     // ele, e é deliberado.
     expect(
-      find.byType(EditableText).evaluate().any(
-        (e) => (e.widget as EditableText).focusNode.hasFocus,
-      ),
+      find
+          .byType(EditableText)
+          .evaluate()
+          .any((e) => (e.widget as EditableText).focusNode.hasFocus),
       isTrue,
-      reason: 'Buscar existe para abrir o teclado; se nem assim focar, a '
+      reason:
+          'Buscar existe para abrir o teclado; se nem assim focar, a '
           'busca ficou inutilizável no controle',
     );
   });

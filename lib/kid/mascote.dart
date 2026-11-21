@@ -108,6 +108,14 @@ class _MascoteAnimadoState extends State<MascoteAnimado>
 
   @override
   Widget build(BuildContext context) {
+    // `RepaintBoundary` por fora: a animação não para nunca, e sem a
+    // fronteira cada quadro dela repintava até a fronteira mais próxima — a
+    // rota inteira, com todos os cards e miniaturas da home, 60x/s. No Fire
+    // Stick isso é o que deixava a home engasgando parada.
+    return RepaintBoundary(child: _animado());
+  }
+
+  Widget _animado() {
     return AnimatedBuilder(
       animation: _controlador,
       builder: (context, child) {

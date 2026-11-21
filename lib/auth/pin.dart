@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show compute;
 
 /// PIN local de 4 dígitos — §5.
 ///
@@ -18,7 +19,12 @@ import 'package:crypto/crypto.dart';
 class Pin {
   const Pin._();
 
-  /// PBKDF2-HMAC-SHA256, 100.000 iterações, salt de 16 bytes.
+  /// HMAC-SHA256 encadeado 100.000 vezes, com salt de 16 bytes.
+  ///
+  /// **Não é PBKDF2**, embora o espírito seja o mesmo: o PBKDF2 soma (XOR)
+  /// todas as rodadas, e aqui vale só a última. Para o que o PIN protege
+  /// (ver acima) a diferença não importa — e trocar o algoritmo agora
+  /// invalidaria todo PIN já gravado.
   ///
   /// Escolhido em vez de argon2/bcrypt porque `crypto` é puro Dart — sem
   /// FFI, sem bindings nativos por plataforma. Na Fire TV, onde o alvo de
@@ -29,21 +35,37 @@ class Pin {
   static final _aleatorio = Random.secure();
 
   /// Gera `(hash, salt)`, ambos em base64 — prontos para gravar no banco.
-  static ({String hash, String salt}) criarHash(String pin) {
+  ///
+  /// Num isolate à parte, como [conferir].
+  static Future<({String hash, String salt})> criarHash(String pin) =>
+      compute(_criarHashAgora, pin);
+
+  /// Confere um PIN digitado contra o hash e o salt gravados.
+  ///
+  /// **Roda num isolate à parte.** São 100.000 rodadas de HMAC: medido
+  /// ~250 ms num Mac, e o Fire Stick é 32-bit — feito na thread da
+  /// interface, a tela congelava com a rodinha de "conferindo" parada, e o
+  /// controle parecia ter perdido o clique.
+  static Future<bool> conferir({
+    required String pin,
+    required String hashArmazenado,
+    required String saltArmazenado,
+  }) => compute(_conferirAgora, (
+    pin: pin,
+    hash: hashArmazenado,
+    salt: saltArmazenado,
+  ));
+
+  static ({String hash, String salt}) _criarHashAgora(String pin) {
     final salt = _gerarSalt();
     final hash = _derivar(pin, salt);
     return (hash: base64Encode(hash), salt: base64Encode(salt));
   }
 
-  /// Confere um PIN digitado contra o hash e o salt gravados.
-  static bool conferir({
-    required String pin,
-    required String hashArmazenado,
-    required String saltArmazenado,
-  }) {
-    final salt = base64Decode(saltArmazenado);
-    final calculado = _derivar(pin, salt);
-    final esperado = base64Decode(hashArmazenado);
+  static bool _conferirAgora(({String pin, String hash, String salt}) m) {
+    final salt = base64Decode(m.salt);
+    final calculado = _derivar(m.pin, salt);
+    final esperado = base64Decode(m.hash);
     return _iguaisEmTempoConstante(calculado, esperado);
   }
 
@@ -56,10 +78,14 @@ class Pin {
   }
 
   static Uint8List _derivar(String pin, Uint8List salt) {
-    var bloco = Uint8List.fromList(utf8.encode(pin) + salt);
-    var resultado = Hmac(sha256, salt).convert(bloco).bytes;
+    // Um `Hmac` só para as 100.000 rodadas: a chave é a mesma em todas, e
+    // recriá-lo a cada volta era alocação jogada fora. O resultado é
+    // idêntico — os PINs já gravados continuam conferindo.
+    final hmac = Hmac(sha256, salt);
+    final bloco = Uint8List.fromList(utf8.encode(pin) + salt);
+    var resultado = hmac.convert(bloco).bytes;
     for (var i = 1; i < _iteracoes; i++) {
-      resultado = Hmac(sha256, salt).convert(resultado).bytes;
+      resultado = hmac.convert(resultado).bytes;
     }
     return Uint8List.fromList(resultado.take(_tamanhoDoHash).toList());
   }
@@ -81,33 +107,31 @@ class Pin {
 
 /// Atraso escalonado após tentativas erradas — a proteção que de fato
 /// importa, já que 4 dígitos por si só não protegem nada.
-class LimiteDeTentativas {
-  LimiteDeTentativas();
+///
+/// Só a regra, sem estado: quem guarda a contagem é o banco
+/// (`TentativasDoPin`), para ela sobreviver a fechar o teclado e a matar o
+/// app.
+abstract final class LimiteDeTentativas {
+  /// Erros tolerados antes do primeiro bloqueio.
+  static const errosLivres = 4;
 
-  int _erros = 0;
-  DateTime? _bloqueadoAte;
+  static const _teto = Duration(minutes: 5);
 
-  /// `null` quando pode tentar agora; senão, quanto falta esperar.
-  Duration? get espera {
-    final ate = _bloqueadoAte;
-    if (ate == null) return null;
-    final falta = ate.difference(DateTime.now());
-    return falta.isNegative ? null : falta;
-  }
-
-  void registrarErro() {
-    _erros++;
-    // 5 erros: 5s. 6: 10s. 7: 20s... dobra a cada erro além do quinto, até
-    // um teto de 5 minutos — suficiente para desanimar tentativa por
-    // tentativa sem travar o pai de verdade que errou o próprio PIN.
-    if (_erros < 5) return;
-    final dobras = _erros - 5;
-    final segundos = (5 << dobras).clamp(5, 300);
-    _bloqueadoAte = DateTime.now().add(Duration(seconds: segundos));
-  }
-
-  void registrarAcerto() {
-    _erros = 0;
-    _bloqueadoAte = null;
+  /// Quanto a porta fica fechada depois do erro número [erros].
+  /// `null` = não fecha.
+  ///
+  /// 5 erros: 5s. 6: 10s. 7: 20s... dobra a cada erro além do quinto, até
+  /// um teto de 5 minutos — suficiente para desanimar tentativa por
+  /// tentativa sem travar o pai de verdade que errou o próprio PIN.
+  static Duration? bloqueioDepoisDe(int erros) {
+    if (erros <= errosLivres) return null;
+    // As dobras param em 6 ANTES do shift. Com a contagem agora persistida
+    // ela cresce sem limite, e `5 << 62` estoura para negativo no inteiro
+    // de 64 bits (no web o shift é de 32 bits, estoura bem antes) — o
+    // `clamp` depois do shift transformaria o teto de 5 minutos em 5
+    // segundos justamente para quem mais insistiu.
+    final dobras = (erros - errosLivres - 1).clamp(0, 6);
+    final atraso = Duration(seconds: 5 << dobras);
+    return atraso > _teto ? _teto : atraso;
   }
 }

@@ -39,13 +39,15 @@ void main() {
 
   setUp(() async {
     banco = Banco(NativeDatabase.memory());
-    await banco.into(banco.familias).insert(
-      FamiliasCompanion.insert(
-        id: 'f1',
-        nome: 'Casa',
-        criadaEm: DateTime.utc(2026),
-      ),
-    );
+    await banco
+        .into(banco.familias)
+        .insert(
+          FamiliasCompanion.insert(
+            id: 'f1',
+            nome: 'Casa',
+            criadaEm: DateTime.utc(2026),
+          ),
+        );
   });
   tearDown(() => banco.close());
 
@@ -79,9 +81,15 @@ void main() {
       expect(fv.estado, EstadoDoVideo.aprovado);
 
       // Aprovado não basta: a aptidão ainda não foi provada.
-      await banco.into(banco.perfisDeCrianca).insert(
-        PerfisDeCriancaCompanion.insert(id: 'p1', familiaId: 'f1', nome: 'Ana'),
-      );
+      await banco
+          .into(banco.perfisDeCrianca)
+          .insert(
+            PerfisDeCriancaCompanion.insert(
+              id: 'p1',
+              familiaId: 'f1',
+              nome: 'Ana',
+            ),
+          );
       expect(await banco.idsVisiveis('p1'), isEmpty);
     });
   });
@@ -99,11 +107,13 @@ void main() {
     test('vídeo bloqueado não é desbloqueado por recolagem', () async {
       final i = comRespostas({bom: http.Response(json200('Coelho'), 200)});
       await i.importar(bom, familiaId: 'f1');
-      await banco.update(banco.videosDaFamilia).write(
-        const VideosDaFamiliaCompanion(
-          estado: Value(EstadoDoVideo.bloqueado),
-        ),
-      );
+      await banco
+          .update(banco.videosDaFamilia)
+          .write(
+            const VideosDaFamiliaCompanion(
+              estado: Value(EstadoDoVideo.bloqueado),
+            ),
+          );
       await i.importar(bom, familiaId: 'f1');
 
       final fv = await banco.select(banco.videosDaFamilia).getSingle();
@@ -202,15 +212,14 @@ void main() {
         outro: http.Response(json200('Zoológico'), 200),
       });
 
-      final texto = '''
+      final texto =
+          '''
 https://youtu.be/$bom
 
 https://www.youtube.com/watch?v=$outro
 https://youtu.be/$bom
 ''';
-      final rs = await i
-          .importarColagem(texto, familiaId: 'f1')
-          .toList();
+      final rs = await i.importarColagem(texto, familiaId: 'f1').toList();
 
       // A linha repetida some antes de virar requisição: colar a mesma URL
       // duas vezes não gasta duas idas ao YouTube.

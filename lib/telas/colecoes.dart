@@ -7,6 +7,7 @@ import '../ui/campo_de_texto_tv.dart';
 import '../ui/escala.dart';
 import '../ui/item_focavel.dart';
 import '../ui/shell_paisagem.dart';
+import 'adicionar_a_categoria.dart';
 
 /// Categorias da família — §13.5.
 ///
@@ -43,6 +44,7 @@ class _TelaColecoesState extends State<TelaColecoes> {
   String _emoji = _emojis.first;
   List<Colecao> _colecoes = [];
   Set<String> _doVideo = {};
+  Map<String, int> _quantos = {};
   bool _carregando = true;
 
   bool get _escolhendo => widget.videoId != null;
@@ -64,10 +66,12 @@ class _TelaColecoesState extends State<TelaColecoes> {
     final doVideo = widget.videoId == null
         ? <String>{}
         : await widget.banco.colecoesDoVideo(widget.videoId!);
+    final quantos = await widget.banco.quantosPorColecao(widget.familiaId);
     if (!mounted) return;
     setState(() {
       _colecoes = colecoes;
       _doVideo = doVideo;
+      _quantos = quantos;
       _carregando = false;
     });
   }
@@ -100,6 +104,19 @@ class _TelaColecoesState extends State<TelaColecoes> {
     await _carregar();
   }
 
+  Future<void> _adicionarVideos(Colecao colecao) async {
+    await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => TelaAdicionarACategoria(
+          banco: widget.banco,
+          familiaId: widget.familiaId,
+          colecao: colecao,
+        ),
+      ),
+    );
+    if (mounted) await _carregar();
+  }
+
   Future<void> _remover(Colecao colecao) async {
     await widget.banco.removerColecao(colecao.id);
     await _carregar();
@@ -109,8 +126,9 @@ class _TelaColecoesState extends State<TelaColecoes> {
   Widget build(BuildContext context) {
     return ShellPaisagem(
       mostrarNuvens: false,
-      corpo: (context) =>
-          _carregando ? const Center(child: CircularProgressIndicator()) : _corpo(context),
+      corpo: (context) => _carregando
+          ? const Center(child: CircularProgressIndicator())
+          : _corpo(context),
     );
   }
 
@@ -159,7 +177,8 @@ class _TelaColecoesState extends State<TelaColecoes> {
             ),
           )
         else
-          for (var i = 0; i < _colecoes.length; i++) _linha(_colecoes[i], i, escala),
+          for (var i = 0; i < _colecoes.length; i++)
+            _linha(_colecoes[i], i, escala),
       ],
     );
   }
@@ -194,9 +213,7 @@ class _TelaColecoesState extends State<TelaColecoes> {
           Wrap(
             spacing: escala.espaco * 0.4,
             runSpacing: escala.espaco * 0.4,
-            children: [
-              for (final e in _emojis) _seletorDeEmoji(e, escala),
-            ],
+            children: [for (final e in _emojis) _seletorDeEmoji(e, escala)],
           ),
           SizedBox(height: escala.espaco * 0.7),
           Align(
@@ -256,13 +273,32 @@ class _TelaColecoesState extends State<TelaColecoes> {
             ),
             SizedBox(width: escala.espaco * 0.6),
             Expanded(
-              child: Text(
-                colecao.nome,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: escala.t(16),
-                  color: CoresCrianca.ink,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    colecao.nome,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: escala.t(16),
+                      color: CoresCrianca.ink,
+                    ),
+                  ),
+                  // Sem a contagem, o pai adiciona um lote, volta e a linha
+                  // está igualzinha — parece que não funcionou.
+                  Text(
+                    switch (_quantos[colecao.id] ?? 0) {
+                      0 => 'Vazia',
+                      1 => '1 vídeo',
+                      final n => '$n vídeos',
+                    },
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: escala.t(11),
+                      color: CoresCrianca.inkSoft,
+                    ),
+                  ),
+                ],
               ),
             ),
             if (_escolhendo)
@@ -274,7 +310,16 @@ class _TelaColecoesState extends State<TelaColecoes> {
                 debugRotulo: 'alternar-${colecao.nome}',
                 aoAtivar: () => _alternarNoVideo(colecao),
               )
-            else
+            else ...[
+              BotaoFocavel(
+                compacto: true,
+                rotulo: 'Adicionar vídeos',
+                icone: '➕',
+                cor: CoresCrianca.mintDeep,
+                debugRotulo: 'adicionar-videos-${colecao.nome}',
+                aoAtivar: () => _adicionarVideos(colecao),
+              ),
+              SizedBox(width: escala.espaco * 0.5),
               BotaoFocavel(
                 compacto: true,
                 rotulo: 'Remover',
@@ -283,6 +328,7 @@ class _TelaColecoesState extends State<TelaColecoes> {
                 debugRotulo: 'remover-${colecao.nome}',
                 aoAtivar: () => _remover(colecao),
               ),
+            ],
           ],
         ),
       ),

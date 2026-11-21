@@ -51,3 +51,17 @@ enum TipoDeFonte {
   const TipoDeFonte(this.rotulo);
   final String rotulo;
 }
+
+/// Qual pergunta da porta dos pais está sendo respondida — §5.
+///
+/// Cada uma tem o seu próprio contador de erros. Juntar as duas penalizaria
+/// o pai de verdade: quem esqueceu o PIN chega ao "Esqueci o PIN" justamente
+/// depois de errá-lo várias vezes, e encontraria o desafio de soma já
+/// bloqueado.
+enum PortaDoPin {
+  /// O PIN de 4 dígitos — na porta da área de pais e no "mais tempo".
+  pin,
+
+  /// A conta de somar do "Esqueci o PIN".
+  desafio,
+}

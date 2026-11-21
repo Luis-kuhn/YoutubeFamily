@@ -42,6 +42,10 @@ dependencies:
   xml: ^7.0.1
   crypto: ^3.0.7
   video_player: ^2.10.0
+  # Pasta do arquivo de troca de catálogo (`lib/troca/pasta_de_troca.dart`).
+  # Já vinha transitivo pelo `drift_flutter`; declarado porque agora é usado
+  # direto, e dependência transitiva pode sumir numa atualização alheia.
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:

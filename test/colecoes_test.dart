@@ -16,12 +16,20 @@ void main() {
   final agora = DateTime.utc(2026, 9, 5, 12);
 
   Future<void> semear() async {
-    await banco.into(banco.familias).insert(
-      FamiliasCompanion.insert(id: 'f1', nome: 'Casa', criadaEm: agora),
-    );
-    await banco.into(banco.perfisDeCrianca).insert(
-      PerfisDeCriancaCompanion.insert(id: 'p1', familiaId: 'f1', nome: 'Ana'),
-    );
+    await banco
+        .into(banco.familias)
+        .insert(
+          FamiliasCompanion.insert(id: 'f1', nome: 'Casa', criadaEm: agora),
+        );
+    await banco
+        .into(banco.perfisDeCrianca)
+        .insert(
+          PerfisDeCriancaCompanion.insert(
+            id: 'p1',
+            familiaId: 'f1',
+            nome: 'Ana',
+          ),
+        );
   }
 
   /// Um vídeo que a criança PODE ver: §8 exige os dois lados.
@@ -30,24 +38,28 @@ void main() {
     EstadoDoVideo estado = EstadoDoVideo.aprovado,
     Aptidao aptidao = Aptidao.ok,
   }) async {
-    await banco.into(banco.videos).insert(
-      VideosCompanion.insert(
-        id: id,
-        youtubeId: '${id}xxxxxxxxxx'.substring(0, 11),
-        titulo: 'Vídeo $id',
-        thumbUrl: 'https://i2.ytimg.com/vi/$id/hqdefault.jpg',
-        aptidao: Value(aptidao),
-      ),
-    );
-    await banco.into(banco.videosDaFamilia).insert(
-      VideosDaFamiliaCompanion.insert(
-        id: 'fv-$id',
-        familiaId: 'f1',
-        videoId: id,
-        estado: estado,
-        criadoEm: agora,
-      ),
-    );
+    await banco
+        .into(banco.videos)
+        .insert(
+          VideosCompanion.insert(
+            id: id,
+            youtubeId: '${id}xxxxxxxxxx'.substring(0, 11),
+            titulo: 'Vídeo $id',
+            thumbUrl: 'https://i2.ytimg.com/vi/$id/hqdefault.jpg',
+            aptidao: Value(aptidao),
+          ),
+        );
+    await banco
+        .into(banco.videosDaFamilia)
+        .insert(
+          VideosDaFamiliaCompanion.insert(
+            id: 'fv-$id',
+            familiaId: 'f1',
+            videoId: id,
+            estado: estado,
+            criadoEm: agora,
+          ),
+        );
   }
 
   setUp(() async {
@@ -71,19 +83,22 @@ void main() {
       expect(lista.single.icone, '🎵');
     });
 
-    test('categoria vazia aparece para o pai — senão ele acha que falhou', () async {
-      await banco.criarColecao(familiaId: 'f1', nome: 'Música');
+    test(
+      'categoria vazia aparece para o pai — senão ele acha que falhou',
+      () async {
+        await banco.criarColecao(familiaId: 'f1', nome: 'Música');
 
-      // Nenhum vídeo dentro ainda.
-      expect(await banco.colecoesDaFamilia('f1'), hasLength(1));
+        // Nenhum vídeo dentro ainda.
+        expect(await banco.colecoesDaFamilia('f1'), hasLength(1));
 
-      // Mas na visão da criança ela não aparece: prateleira vazia é ruído.
-      final daCrianca = await banco.colecoesComVideos(
-        perfilId: 'p1',
-        familiaId: 'f1',
-      );
-      expect(daCrianca, isEmpty);
-    });
+        // Mas na visão da criança ela não aparece: prateleira vazia é ruído.
+        final daCrianca = await banco.colecoesComVideos(
+          perfilId: 'p1',
+          familiaId: 'f1',
+        );
+        expect(daCrianca, isEmpty);
+      },
+    );
 
     test('a ordem segue a criação', () async {
       await banco.criarColecao(familiaId: 'f1', nome: 'Música');
@@ -93,17 +108,20 @@ void main() {
       expect(lista.map((c) => c.nome), ['Música', 'Desenhos']);
     });
 
-    test('remover é lógico, não físico — o servidor precisa do rastro', () async {
-      final id = await banco.criarColecao(familiaId: 'f1', nome: 'Música');
-      await banco.removerColecao(id);
+    test(
+      'remover é lógico, não físico — o servidor precisa do rastro',
+      () async {
+        final id = await banco.criarColecao(familiaId: 'f1', nome: 'Música');
+        await banco.removerColecao(id);
 
-      expect(await banco.colecoesDaFamilia('f1'), isEmpty);
+        expect(await banco.colecoesDaFamilia('f1'), isEmpty);
 
-      // A linha continua no banco, marcada. Apagar de verdade faria o outro
-      // aparelho devolver a categoria na sincronização seguinte.
-      final crua = await banco.select(banco.colecoes).getSingle();
-      expect(crua.deletadoEm, isNotNull);
-    });
+        // A linha continua no banco, marcada. Apagar de verdade faria o outro
+        // aparelho devolver a categoria na sincronização seguinte.
+        final crua = await banco.select(banco.colecoes).getSingle();
+        expect(crua.deletadoEm, isNotNull);
+      },
+    );
 
     test('remover a categoria leva os itens junto', () async {
       final id = await banco.criarColecao(familiaId: 'f1', nome: 'Música');
@@ -182,6 +200,57 @@ void main() {
         familiaId: 'f1',
       );
       expect(prateleiras, isEmpty);
+    });
+  });
+
+  group('adicionar em lote', () {
+    test('lista só aprovados que não estão em categoria nenhuma', () async {
+      final musica = await banco.criarColecao(familiaId: 'f1', nome: 'Música');
+      await semearVideo('v1');
+      await semearVideo('v2');
+      await semearVideo('v3', estado: EstadoDoVideo.pendente);
+      await semearVideo('v4', aptidao: Aptidao.semEmbed);
+      await banco.porNaColecao(colecaoId: musica, videoId: 'v1');
+
+      final soltos = await banco.videosSemCategoria('f1');
+      // v1 já tem categoria; v3 e v4 a criança não vê, então não há o que
+      // organizar neles.
+      expect(soltos.map((v) => v.id), ['v2']);
+    });
+
+    test('vídeo de categoria removida volta a estar solto', () async {
+      final musica = await banco.criarColecao(familiaId: 'f1', nome: 'Música');
+      await semearVideo('v1');
+      await banco.porNaColecao(colecaoId: musica, videoId: 'v1');
+      await banco.removerColecao(musica);
+
+      expect((await banco.videosSemCategoria('f1')).map((v) => v.id), ['v1']);
+    });
+
+    test('vídeo tirado da categoria volta a estar solto', () async {
+      final musica = await banco.criarColecao(familiaId: 'f1', nome: 'Música');
+      await semearVideo('v1');
+      await banco.porNaColecao(colecaoId: musica, videoId: 'v1');
+      await banco.tirarDaColecao(colecaoId: musica, videoId: 'v1');
+
+      expect((await banco.videosSemCategoria('f1')).map((v) => v.id), ['v1']);
+    });
+
+    test('põe vários de uma vez e a contagem acompanha', () async {
+      final musica = await banco.criarColecao(familiaId: 'f1', nome: 'Música');
+      final desenhos = await banco.criarColecao(
+        familiaId: 'f1',
+        nome: 'Desenhos',
+      );
+      await semearVideo('v1');
+      await semearVideo('v2');
+      await semearVideo('v3');
+
+      await banco.porVariosNaColecao(colecaoId: musica, videoIds: ['v1', 'v2']);
+
+      expect(await banco.quantosPorColecao('f1'), {musica: 2});
+      expect(await banco.quantosPorColecao('f1'), isNot(contains(desenhos)));
+      expect((await banco.videosSemCategoria('f1')).map((v) => v.id), ['v3']);
     });
   });
 

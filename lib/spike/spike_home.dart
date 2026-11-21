@@ -35,9 +35,7 @@ class SpikeHome extends StatelessWidget {
             ],
           ),
         ),
-        body: const TabBarView(
-          children: [_AbaPreVoo(), _AbaPlayer()],
-        ),
+        body: const TabBarView(children: [_AbaPreVoo(), _AbaPlayer()]),
       ),
     );
   }
@@ -347,8 +345,7 @@ class _AbaPlayerState extends State<_AbaPlayer> {
             ),
             const SizedBox(width: 8),
             IconButton.filled(
-              onPressed: () =>
-                  setState(() => _videoId = _entrada.text.trim()),
+              onPressed: () => setState(() => _videoId = _entrada.text.trim()),
               icon: const Icon(Icons.play_arrow),
             ),
           ],

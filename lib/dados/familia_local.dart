@@ -13,13 +13,19 @@ class FamiliaLocal {
   static const id = 'familia-local';
 
   static Future<void> garantir(Banco banco) async {
-    final existente = await (banco.select(banco.familias)
-          ..where((f) => f.id.equals(id)))
-        .getSingleOrNull();
+    final existente = await (banco.select(
+      banco.familias,
+    )..where((f) => f.id.equals(id))).getSingleOrNull();
     if (existente != null) return;
 
-    await banco.into(banco.familias).insert(
-      FamiliasCompanion.insert(id: id, nome: 'Minha família', criadaEm: DateTime.now()),
-    );
+    await banco
+        .into(banco.familias)
+        .insert(
+          FamiliasCompanion.insert(
+            id: id,
+            nome: 'Minha família',
+            criadaEm: DateTime.now(),
+          ),
+        );
   }
 }

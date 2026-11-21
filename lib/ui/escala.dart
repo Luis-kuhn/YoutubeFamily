@@ -55,6 +55,7 @@ class Escala extends InheritedWidget {
 
   double get espaco => 16 * fator;
   double get raio => 22 * fator;
+
   /// Largura do rail em repouso: só o ícone.
   ///
   /// Era 168-184px fixos, e num Fire Stick isso é um naco da tela roubado do
@@ -88,7 +89,10 @@ class Escala extends InheritedWidget {
 
   static Escala de(BuildContext context) {
     final encontrada = context.dependOnInheritedWidgetOfExactType<Escala>();
-    assert(encontrada != null, 'Escala não encontrada: falta um ShellPaisagem acima.');
+    assert(
+      encontrada != null,
+      'Escala não encontrada: falta um ShellPaisagem acima.',
+    );
     return encontrada!;
   }
 

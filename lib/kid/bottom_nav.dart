@@ -74,7 +74,9 @@ class BottomNavCrianca extends StatelessWidget {
                 color: ativo ? CoresCrianca.pink : Colors.transparent,
                 shape: BoxShape.circle,
               ),
-              child: Center(child: Text(emoji, style: const TextStyle(fontSize: 20))),
+              child: Center(
+                child: Text(emoji, style: const TextStyle(fontSize: 20)),
+              ),
             ),
             const SizedBox(height: 2),
             Text(

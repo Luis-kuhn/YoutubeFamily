@@ -161,9 +161,7 @@ class LeitorDeLink {
         if (partes.first.startsWith('@') && partes.first.length > 1) {
           return LinkDeCanalPorNome(partes.first.substring(1));
         }
-        return const LinkRecusado(
-          'Não reconheci esse endereço do YouTube.',
-        );
+        return const LinkRecusado('Não reconheci esse endereço do YouTube.');
     }
   }
 

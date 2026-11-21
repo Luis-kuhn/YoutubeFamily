@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../dados/banco.dart';
 import '../kid/cores.dart';
+import '../kid/grade.dart';
 import '../kid/mascote.dart';
 import '../kid/prateleira.dart';
 import '../ui/escala.dart';
@@ -86,10 +87,16 @@ class _HomeCriancaState extends State<HomeCrianca> {
 
   Future<void> _carregar() async {
     final todos = await widget.banco.videosVisiveis(widget.perfil.id);
-    final continuar = await widget.banco.continuarAssistindo(widget.perfil.id);
+    // A regra de visibilidade roda uma vez só, e as duas prateleiras filtram
+    // contra o mesmo resultado — é também o que garante que elas concordam.
+    final continuar = await widget.banco.continuarAssistindo(
+      widget.perfil.id,
+      visiveis: todos,
+    );
     final colecoes = await widget.banco.colecoesComVideos(
       perfilId: widget.perfil.id,
       familiaId: widget.perfil.familiaId,
+      visiveis: todos,
     );
     if (!mounted) return;
     setState(() {
@@ -129,13 +136,15 @@ class _HomeCriancaState extends State<HomeCrianca> {
   /// "Recomendados" — senão cada card apareceria duas vezes na tela.
   List<Video> get _semColecao {
     final idsEmColecao = {
-      for (final c in _colecoes) for (final v in c.videos) v.id,
+      for (final c in _colecoes)
+        for (final v in c.videos) v.id,
     };
     return _todos.where((v) => !idsEmColecao.contains(v.id)).toList();
   }
 
   Future<void> _abrirVideo(List<Video> fila, int indice) async {
-    await Navigator.of(context).push(
+    final navigator = Navigator.of(context);
+    await navigator.push(
       MaterialPageRoute(
         builder: (_) => TelaDeReproducao(
           banco: widget.banco,
@@ -145,9 +154,23 @@ class _HomeCriancaState extends State<HomeCrianca> {
         ),
       ),
     );
+    if (!mounted) return;
+
+    // O tempo pode ter acabado DENTRO do vídeo — §9. Sem reconferir aqui, a
+    // criança sai do vídeo bloqueado e continua navegando a home como se
+    // nada tivesse acontecido, tocando o card seguinte para descobrir de
+    // novo que acabou. Quem mostra o recado é o seletor, que devolve
+    // `true` para cá saber que não é uma volta normal.
+    final situacao = await widget.banco.situacaoDeTempo(widget.perfil.id);
+    if (!mounted) return;
+    if (situacao.bloqueado) {
+      navigator.pop(true);
+      return;
+    }
+
     // Ao voltar, recarrega: o vídeo pode ter ganhado duração (capturada no
     // pré-voo de outro fluxo) ou entrado em "continuar assistindo".
-    if (mounted) _carregar();
+    _carregar();
   }
 
   @override
@@ -307,14 +330,33 @@ class _HomeCriancaState extends State<HomeCrianca> {
   }
 
   List<Widget> _prateleiras(Escala escala) {
-    final prateleiras = <Widget>[];
+    final secoes = <Widget>[];
     var indiceDeCor = 0;
     var primeira = true;
 
     void adicionar(String titulo, List<Video> videos) {
       if (videos.isEmpty) return;
-      prateleiras.add(
+      secoes.add(
         Prateleira(
+          titulo: titulo,
+          videos: videos,
+          indiceDeCor: indiceDeCor,
+          autofocusNoPrimeiro: primeira,
+          onAbrir: _abrirVideo,
+        ),
+      );
+      indiceDeCor += videos.length;
+      primeira = false;
+    }
+
+    /// O resto do catálogo não é uma prateleira: é tudo que sobrou, e cresce
+    /// sem teto. Em fileira horizontal o fim da lista fica a dezenas de
+    /// toques de `→` — vira grade, com o número de colunas saindo da largura
+    /// da tela.
+    void adicionarGrade(String titulo, List<Video> videos) {
+      if (videos.isEmpty) return;
+      secoes.add(
+        GradeDeVideos(
           titulo: titulo,
           videos: videos,
           indiceDeCor: indiceDeCor,
@@ -333,9 +375,9 @@ class _HomeCriancaState extends State<HomeCrianca> {
         colecao.videos,
       );
     }
-    adicionar('✨ Recomendados pra você', _semColecao);
+    adicionarGrade('✨ Recomendados pra você', _semColecao);
 
-    if (prateleiras.isEmpty) {
+    if (secoes.isEmpty) {
       return [
         SliverToBoxAdapter(
           child: Text(
@@ -350,6 +392,6 @@ class _HomeCriancaState extends State<HomeCrianca> {
       ];
     }
 
-    return prateleiras.map((p) => SliverToBoxAdapter(child: p)).toList();
+    return secoes.map((s) => SliverToBoxAdapter(child: s)).toList();
   }
 }

@@ -1,0 +1,307 @@
+[
+ {
+  "id": "gancho",
+  "arquivo": "gancho.mp3",
+  "palavras": [
+   {
+    "texto": "Você",
+    "ini": 0.096,
+    "fim": 0.374
+   },
+   {
+    "texto": "escolheu",
+    "ini": 0.386,
+    "fim": 0.825
+   },
+   {
+    "texto": "o",
+    "ini": 0.837,
+    "fim": 0.872
+   },
+   {
+    "texto": "primeiro",
+    "ini": 0.883,
+    "fim": 1.265
+   },
+   {
+    "texto": "vídeo",
+    "ini": 1.277,
+    "fim": 1.682
+   },
+   {
+    "texto": "Quem",
+    "ini": 1.921,
+    "fim": 2.083
+   },
+   {
+    "texto": "escolheu",
+    "ini": 2.095,
+    "fim": 2.488
+   },
+   {
+    "texto": "o",
+    "ini": 2.5,
+    "fim": 2.546
+   },
+   {
+    "texto": "quinto",
+    "ini": 2.558,
+    "fim": 2.986
+   }
+  ]
+ },
+ {
+  "id": "domino",
+  "arquivo": "domino.mp3",
+  "palavras": [
+   {
+    "texto": "Você",
+    "ini": 0.096,
+    "fim": 0.362
+   },
+   {
+    "texto": "colocou",
+    "ini": 0.374,
+    "fim": 0.756
+   },
+   {
+    "texto": "um",
+    "ini": 0.768,
+    "fim": 0.837
+   },
+   {
+    "texto": "desenho",
+    "ini": 0.849,
+    "fim": 1.393
+   },
+   {
+    "texto": "O",
+    "ini": 1.632,
+    "fim": 1.725
+   },
+   {
+    "texto": "próximo",
+    "ini": 1.736,
+    "fim": 2.199
+   },
+   {
+    "texto": "veio",
+    "ini": 2.211,
+    "fim": 2.431
+   },
+   {
+    "texto": "sozinho",
+    "ini": 2.442,
+    "fim": 3.009
+   },
+   {
+    "texto": "E",
+    "ini": 3.252,
+    "fim": 3.345
+   },
+   {
+    "texto": "o",
+    "ini": 3.357,
+    "fim": 3.414
+   },
+   {
+    "texto": "próximo",
+    "ini": 3.426,
+    "fim": 3.924
+   },
+   {
+    "texto": "E",
+    "ini": 4.167,
+    "fim": 4.259
+   },
+   {
+    "texto": "o",
+    "ini": 4.271,
+    "fim": 4.329
+   },
+   {
+    "texto": "próximo",
+    "ini": 4.34,
+    "fim": 4.838
+   }
+  ]
+ },
+ {
+  "id": "ninguem",
+  "arquivo": "ninguem.mp3",
+  "palavras": [
+   {
+    "texto": "Não",
+    "ini": 0.096,
+    "fim": 0.316
+   },
+   {
+    "texto": "foi",
+    "ini": 0.328,
+    "fim": 0.455
+   },
+   {
+    "texto": "você",
+    "ini": 0.467,
+    "fim": 0.86
+   },
+   {
+    "texto": "Não",
+    "ini": 1.1,
+    "fim": 1.308
+   },
+   {
+    "texto": "foi",
+    "ini": 1.319,
+    "fim": 1.458
+   },
+   {
+    "texto": "seu",
+    "ini": 1.47,
+    "fim": 1.609
+   },
+   {
+    "texto": "filho",
+    "ini": 1.62,
+    "fim": 2.025
+   },
+   {
+    "texto": "Foi",
+    "ini": 2.268,
+    "fim": 2.454
+   },
+   {
+    "texto": "a",
+    "ini": 2.465,
+    "fim": 2.5
+   },
+   {
+    "texto": "reprodução",
+    "ini": 2.512,
+    "fim": 3.113
+   },
+   {
+    "texto": "automática",
+    "ini": 3.125,
+    "fim": 3.831
+   }
+  ]
+ },
+ {
+  "id": "virada",
+  "arquivo": "virada.mp3",
+  "palavras": [
+   {
+    "texto": "No",
+    "ini": 0.096,
+    "fim": 0.2
+   },
+   {
+    "texto": "SafeYoutube",
+    "ini": 0.212,
+    "fim": 0.953
+   },
+   {
+    "texto": "o",
+    "ini": 1.057,
+    "fim": 1.126
+   },
+   {
+    "texto": "próximo",
+    "ini": 1.138,
+    "fim": 1.566
+   },
+   {
+    "texto": "vídeo",
+    "ini": 1.578,
+    "fim": 1.902
+   },
+   {
+    "texto": "vem",
+    "ini": 1.913,
+    "fim": 2.064
+   },
+   {
+    "texto": "da",
+    "ini": 2.075,
+    "fim": 2.168
+   },
+   {
+    "texto": "lista",
+    "ini": 2.18,
+    "fim": 2.538
+   },
+   {
+    "texto": "que",
+    "ini": 2.55,
+    "fim": 2.631
+   },
+   {
+    "texto": "você",
+    "ini": 2.643,
+    "fim": 2.874
+   },
+   {
+    "texto": "montou",
+    "ini": 2.886,
+    "fim": 3.314
+   },
+   {
+    "texto": "Só",
+    "ini": 3.553,
+    "fim": 3.831
+   },
+   {
+    "texto": "dela",
+    "ini": 3.843,
+    "fim": 4.259
+   },
+   {
+    "texto": "Nada",
+    "ini": 4.502,
+    "fim": 4.85
+   },
+   {
+    "texto": "de",
+    "ini": 4.861,
+    "fim": 4.954
+   },
+   {
+    "texto": "fora",
+    "ini": 4.965,
+    "fim": 5.278
+   },
+   {
+    "texto": "entra",
+    "ini": 5.289,
+    "fim": 5.648
+   }
+  ]
+ },
+ {
+  "id": "cta",
+  "arquivo": "cta.mp3",
+  "palavras": [
+   {
+    "texto": "Você",
+    "ini": 0.096,
+    "fim": 0.362
+   },
+   {
+    "texto": "escolhe",
+    "ini": 0.374,
+    "fim": 0.895
+   },
+   {
+    "texto": "Eles",
+    "ini": 1.134,
+    "fim": 1.343
+   },
+   {
+    "texto": "assistem",
+    "ini": 1.354,
+    "fim": 2.002
+   }
+  ]
+ }
+]

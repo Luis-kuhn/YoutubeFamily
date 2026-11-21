@@ -150,10 +150,7 @@ void main() {
     test('extrai o UC do rel=canonical', () {
       const html =
           '<link rel="canonical" href="https://www.youtube.com/channel/UCBAb_DK4GYZqZR9MFA7y2Xg">';
-      expect(
-        ClienteYoutube.canalCanonico(html),
-        'UCBAb_DK4GYZqZR9MFA7y2Xg',
-      );
+      expect(ClienteYoutube.canalCanonico(html), 'UCBAb_DK4GYZqZR9MFA7y2Xg');
     });
 
     test('A ARMADILHA: ignora "channelId", que aponta para canal irmão', () {

@@ -44,8 +44,9 @@ class Aprovador {
     final r = await _preVoo.verificar(controller, video.youtubeId);
     final agora = DateTime.now();
 
-    await (banco.update(banco.videos)..where((v) => v.id.equals(video.id)))
-        .write(
+    await (banco.update(
+      banco.videos,
+    )..where((v) => v.id.equals(video.id))).write(
       VideosCompanion(
         aptidao: Value(r.aptidao),
         motivoInapto: Value(r.aptidao == Aptidao.ok ? null : r.motivo),
@@ -60,9 +61,9 @@ class Aprovador {
     // inconclusiva (NAO_VERIFICADO) deixa o vídeo em pendente para tentar de
     // novo depois — não é reprovação (§16.1).
     if (r.aptidao == Aptidao.ok) {
-      await (banco.update(banco.videosDaFamilia)
-            ..where((f) => f.id.equals(videoDaFamiliaId)))
-          .write(
+      await (banco.update(
+        banco.videosDaFamilia,
+      )..where((f) => f.id.equals(videoDaFamiliaId))).write(
         VideosDaFamiliaCompanion(
           estado: const Value(EstadoDoVideo.aprovado),
           aprovadoEm: Value(agora),
@@ -75,9 +76,9 @@ class Aprovador {
 
   /// Bloquear não depende de pré-voo: é decisão do pai, não do YouTube.
   Future<void> bloquear(String videoDaFamiliaId) async {
-    await (banco.update(banco.videosDaFamilia)
-          ..where((f) => f.id.equals(videoDaFamiliaId)))
-        .write(
+    await (banco.update(
+      banco.videosDaFamilia,
+    )..where((f) => f.id.equals(videoDaFamiliaId))).write(
       const VideosDaFamiliaCompanion(estado: Value(EstadoDoVideo.bloqueado)),
     );
   }

@@ -21,12 +21,23 @@ class VideoCardCrianca extends StatelessWidget {
     required this.onTocar,
     this.corFundo,
     this.autofocus = false,
+    this.altura,
   });
 
   final Video video;
   final VoidCallback onTocar;
   final Color? corFundo;
   final bool autofocus;
+
+  /// Altura fixa, para quem precisa de cards do mesmo tamanho — a grade,
+  /// onde linhas de alturas diferentes ficam com o fundo picotado. Fica
+  /// aqui dentro, e não num `SizedBox` por fora, de propósito: a largura
+  /// anima no [AnimatedContainer], e uma altura imposta de fora muda no
+  /// mesmo quadro em que a largura ainda está a meio caminho — a miniatura
+  /// 16:9 (que segue a largura) fica alta demais para a caixa e o Column
+  /// estoura enquanto a animação corre. Dentro do mesmo container, as duas
+  /// andam juntas.
+  final double? altura;
 
   String _duracaoFormatada(int segundos) {
     final m = segundos ~/ 60;
@@ -40,6 +51,27 @@ class VideoCardCrianca extends StatelessWidget {
     final cor = corFundo ?? CoresCrianca.sky;
     final largura = escala.larguraCard;
 
+    // Pixels físicos da miniatura: é nesse tamanho que ela é decodificada.
+    // Sem isto o JPEG do YouTube (até 1280×720 no `maxresdefault`) virava
+    // bitmap cheio em memória para cada card — e a home constrói todos de
+    // uma vez (ver [Prateleira]), num Fire Stick 32-bit com pouca RAM.
+    final larguraDecodificada =
+        (largura * MediaQuery.devicePixelRatioOf(context) * 1.06).ceil();
+
+    // Cada card na sua própria camada: o realce de foco anima por 150 ms a
+    // cada seta do controle, e sem a fronteira isso repintava a prateleira
+    // inteira junto.
+    return RepaintBoundary(
+      child: _focavel(larguraDecodificada, cor, escala, largura),
+    );
+  }
+
+  Widget _focavel(
+    int larguraDecodificada,
+    Color cor,
+    Escala escala,
+    double largura,
+  ) {
     return ItemFocavel(
       autofocus: autofocus,
       aoAtivar: onTocar,
@@ -55,6 +87,7 @@ class VideoCardCrianca extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           curve: Curves.easeOut,
           width: largura,
+          height: altura,
           transform: Matrix4.identity()
             ..translateByDouble(0.0, elevado ? -5.0 : 0.0, 0.0, 1.0)
             ..rotateZ(pressionado ? -1 * 3.14159265 / 180 : 0)
@@ -82,6 +115,7 @@ class VideoCardCrianca extends StatelessWidget {
                     Image.network(
                       video.thumbUrl,
                       fit: BoxFit.cover,
+                      cacheWidth: larguraDecodificada,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       loadingBuilder: (context, child, progresso) =>
                           progresso == null ? child : const SizedBox.shrink(),

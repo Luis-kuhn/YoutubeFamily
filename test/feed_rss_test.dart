@@ -8,8 +8,7 @@ import 'package:safeyoutube/ingestao/feed_rss.dart';
 /// YouTube devolve para um channel_id inexistente: não é XML, e o parser
 /// precisa engolir isso sem estourar.
 void main() {
-  String ler(String nome) =>
-      File('test/fixtures/$nome').readAsStringSync();
+  String ler(String nome) => File('test/fixtures/$nome').readAsStringSync();
 
   group('feed de canal real (Galinha Pintadinha)', () {
     late ResultadoDoFeed r;
@@ -59,7 +58,32 @@ void main() {
     test('a posição vem da ordem no documento — o YouTube não manda '
         'yt:position', () {
       // Medido: o campo simplesmente não existe na resposta real.
-      expect(r.itens.map((i) => i.posicao).toList(), List.generate(15, (i) => i));
+      expect(
+        r.itens.map((i) => i.posicao).toList(),
+        List.generate(15, (i) => i),
+      );
+    });
+  });
+
+  group('Shorts — fixtures reais de 2026-11-21', () {
+    test('o feed do canal marca os Shorts pelo link /shorts/', () {
+      final r = LeitorDeFeed.ler(ler('feed_canal_com_shorts.xml'));
+      expect(r.itens, hasLength(15));
+      expect(r.itens.where((i) => i.ehShort), hasLength(9));
+    });
+
+    test('a lista UULF… (uploads só de vídeos) não traz Short algum', () {
+      final r = LeitorDeFeed.ler(ler('feed_so_videos_com_shorts.xml'));
+      expect(r.itens, hasLength(15));
+      expect(r.itens.where((i) => i.ehShort), isEmpty);
+      // E se chama "Videos", não pelo nome do canal.
+      expect(r.titulo, 'Videos');
+      expect(r.itens.first.canalTitulo, 'MrBeast');
+    });
+
+    test('feed sem Shorts não marca nada', () {
+      final r = LeitorDeFeed.ler(ler('feed_canal_galinha.xml'));
+      expect(r.itens.where((i) => i.ehShort), isEmpty);
     });
   });
 

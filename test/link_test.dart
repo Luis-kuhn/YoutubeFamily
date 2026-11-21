@@ -150,10 +150,7 @@ void main() {
     });
 
     test('id de vídeo com tamanho errado', () {
-      expect(
-        LeitorDeLink.ler('https://youtu.be/curto'),
-        isA<LinkRecusado>(),
-      );
+      expect(LeitorDeLink.ler('https://youtu.be/curto'), isA<LinkRecusado>());
     });
 
     test('id com caractere inválido', () {

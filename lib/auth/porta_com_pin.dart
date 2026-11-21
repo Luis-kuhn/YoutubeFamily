@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../dados/banco.dart';
+import '../dados/enums.dart';
 import '../telas/area_de_pais.dart';
 import '../telas/definir_pin.dart';
 import '../telas/redefinir_pin.dart';
 import '../telas/teclado_de_pin.dart';
 import '../telas/tutorial_dos_pais.dart';
 import 'pin.dart';
+import 'tentativas_da_porta.dart';
 
 /// O fluxo completo dos 3 toques no coelho, do PIN até a área de pais — §5.
 ///
@@ -38,13 +40,14 @@ Future<void> abrirAreaDePaisComPin(
     MaterialPageRoute(
       builder: (_) => TecladoDePin(
         titulo: 'Digite o PIN',
+        tentativas: TentativasDaPorta(banco, PortaDoPin.pin),
         aoConferir: (pin) async {
-          final ok = Pin.conferir(
+          final ok = await Pin.conferir(
             pin: pin,
             hashArmazenado: config.pinHash,
             saltArmazenado: config.pinSalt,
           );
-          if (ok) Navigator.of(context).pop(true);
+          if (ok) navigator.pop(true);
           return ok;
         },
         // Redefine e volta com o mesmo resultado de um PIN certo digitado
@@ -56,7 +59,56 @@ Future<void> abrirAreaDePaisComPin(
       ),
     ),
   );
-  if (abriu == true && context.mounted) await _entrar(context, banco, familiaId);
+  if (abriu == true && context.mounted)
+    await _entrar(context, banco, familiaId);
+}
+
+/// Confere o PIN sem entrar na área de pais — §5 e §9.
+///
+/// Reusa o mesmo [TecladoDePin], o mesmo [Pin.conferir] e o mesmo
+/// contador de erros que a porta da área de pais já usa — o backoff
+/// exponencial das tentativas erradas vem junto de graça. A única diferença
+/// é o destino: aqui a resposta volta para quem chamou, em vez de abrir uma
+/// tela.
+///
+/// Serve ao "mais 15 minutos" da §9, que aparece na frente da criança. Duas
+/// consequências disso:
+///
+///  * aparelho SEM PIN definido devolve `false` e não oferece caminho
+///    nenhum. Liberar tempo onde qualquer um libera seria liberar para a
+///    própria criança;
+///  * não existe "esqueci o PIN" aqui. O desafio de soma de [RedefinirPin] é
+///    a saída de emergência do dono do aparelho, na porta dos pais — não um
+///    atalho para quem está com o limite estourado.
+Future<bool> confirmarComPin(
+  BuildContext context,
+  Banco banco, {
+  String titulo = 'Digite o PIN',
+}) async {
+  final config = await banco.configuracaoDoPin();
+  if (!context.mounted || config == null) return false;
+
+  final navigator = Navigator.of(context);
+  final passou = await navigator.push<bool>(
+    MaterialPageRoute(
+      builder: (_) => TecladoDePin(
+        titulo: titulo,
+        // A mesma porta da área de pais: é o mesmo segredo. Contar à parte
+        // daria à criança cinco tentativas a mais no "mais tempo".
+        tentativas: TentativasDaPorta(banco, PortaDoPin.pin),
+        aoConferir: (pin) async {
+          final certo = await Pin.conferir(
+            pin: pin,
+            hashArmazenado: config.pinHash,
+            saltArmazenado: config.pinSalt,
+          );
+          if (certo) navigator.pop(true);
+          return certo;
+        },
+      ),
+    ),
+  );
+  return passou == true;
 }
 
 Future<void> _entrar(BuildContext context, Banco banco, String familiaId) {

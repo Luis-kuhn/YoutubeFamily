@@ -18,9 +18,8 @@ class TutorialDosPais extends StatelessWidget {
   const TutorialDosPais({super.key});
 
   static Future<void> mostrar(BuildContext context) {
-    return Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const TutorialDosPais()),
-    );
+    return Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const TutorialDosPais()));
   }
 
   @override

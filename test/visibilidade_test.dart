@@ -20,67 +20,85 @@ void main() {
   }) async {
     await banco
         .into(banco.familias)
-        .insert(FamiliasCompanion.insert(id: 'f1', nome: 'Casa', criadaEm: agora));
-    await banco.into(banco.perfisDeCrianca).insert(
-      PerfisDeCriancaCompanion.insert(
-        id: 'p1',
-        familiaId: 'f1',
-        nome: 'Ana',
-        ativo: Value(perfilAtivo),
-      ),
-    );
-    await banco.into(banco.videos).insert(
-      VideosCompanion.insert(
-        id: 'v1',
-        youtubeId: 'aaaaaaaaaaa',
-        titulo: 'Coelho',
-        thumbUrl: 'https://i2.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg',
-        aptidao: Value(aptidao),
-      ),
-    );
-    await banco.into(banco.videosDaFamilia).insert(
-      VideosDaFamiliaCompanion.insert(
-        id: 'fv1',
-        familiaId: 'f1',
-        videoId: 'v1',
-        estado: estado,
-        criadoEm: agora,
-      ),
-    );
+        .insert(
+          FamiliasCompanion.insert(id: 'f1', nome: 'Casa', criadaEm: agora),
+        );
+    await banco
+        .into(banco.perfisDeCrianca)
+        .insert(
+          PerfisDeCriancaCompanion.insert(
+            id: 'p1',
+            familiaId: 'f1',
+            nome: 'Ana',
+            ativo: Value(perfilAtivo),
+          ),
+        );
+    await banco
+        .into(banco.videos)
+        .insert(
+          VideosCompanion.insert(
+            id: 'v1',
+            youtubeId: 'aaaaaaaaaaa',
+            titulo: 'Coelho',
+            thumbUrl: 'https://i2.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg',
+            aptidao: Value(aptidao),
+          ),
+        );
+    await banco
+        .into(banco.videosDaFamilia)
+        .insert(
+          VideosDaFamiliaCompanion.insert(
+            id: 'fv1',
+            familiaId: 'f1',
+            videoId: 'v1',
+            estado: estado,
+            criadoEm: agora,
+          ),
+        );
   }
 
   /// Segundo vídeo, aprovado e apto, fora de qualquer coleção.
   Future<void> segundoVideo() async {
-    await banco.into(banco.videos).insert(
-      VideosCompanion.insert(
-        id: 'v2',
-        youtubeId: 'bbbbbbbbbbb',
-        titulo: 'Gato',
-        thumbUrl: 'https://i4.ytimg.com/vi/bbbbbbbbbbb/hqdefault.jpg',
-        aptidao: const Value(Aptidao.ok),
-      ),
-    );
-    await banco.into(banco.videosDaFamilia).insert(
-      VideosDaFamiliaCompanion.insert(
-        id: 'fv2',
-        familiaId: 'f1',
-        videoId: 'v2',
-        estado: EstadoDoVideo.aprovado,
-        criadoEm: agora,
-      ),
-    );
+    await banco
+        .into(banco.videos)
+        .insert(
+          VideosCompanion.insert(
+            id: 'v2',
+            youtubeId: 'bbbbbbbbbbb',
+            titulo: 'Gato',
+            thumbUrl: 'https://i4.ytimg.com/vi/bbbbbbbbbbb/hqdefault.jpg',
+            aptidao: const Value(Aptidao.ok),
+          ),
+        );
+    await banco
+        .into(banco.videosDaFamilia)
+        .insert(
+          VideosDaFamiliaCompanion.insert(
+            id: 'fv2',
+            familiaId: 'f1',
+            videoId: 'v2',
+            estado: EstadoDoVideo.aprovado,
+            criadoEm: agora,
+          ),
+        );
   }
 
   Future<void> colecaoCom(String videoId) async {
-    await banco.into(banco.colecoes).insert(
-      ColecoesCompanion.insert(id: 'c1', familiaId: 'f1', nome: 'Bichos'),
-    );
-    await banco.into(banco.itensDaColecao).insert(
-      ItensDaColecaoCompanion.insert(colecaoId: 'c1', videoId: videoId),
-    );
-    await banco.into(banco.acessosDoPerfil).insert(
-      AcessosDoPerfilCompanion.insert(perfilId: 'p1', colecaoId: 'c1'),
-    );
+    await banco
+        .into(banco.colecoes)
+        .insert(
+          ColecoesCompanion.insert(id: 'c1', familiaId: 'f1', nome: 'Bichos'),
+        );
+    await banco
+        .into(banco.itensDaColecao)
+        .insert(
+          ItensDaColecaoCompanion.insert(colecaoId: 'c1', videoId: videoId),
+        );
+    await banco
+        .into(banco.acessosDoPerfil)
+        .insert(
+          AcessosDoPerfilCompanion.insert(perfilId: 'p1', colecaoId: 'c1'),
+        );
   }
 
   setUp(() => banco = Banco(NativeDatabase.memory()));
@@ -116,12 +134,24 @@ void main() {
 
     test('vídeo de outra família não vaza', () async {
       await sembrar();
-      await banco.into(banco.familias).insert(
-        FamiliasCompanion.insert(id: 'f2', nome: 'Vizinho', criadaEm: agora),
-      );
-      await banco.into(banco.perfisDeCrianca).insert(
-        PerfisDeCriancaCompanion.insert(id: 'p2', familiaId: 'f2', nome: 'Bia'),
-      );
+      await banco
+          .into(banco.familias)
+          .insert(
+            FamiliasCompanion.insert(
+              id: 'f2',
+              nome: 'Vizinho',
+              criadaEm: agora,
+            ),
+          );
+      await banco
+          .into(banco.perfisDeCrianca)
+          .insert(
+            PerfisDeCriancaCompanion.insert(
+              id: 'p2',
+              familiaId: 'f2',
+              nome: 'Bia',
+            ),
+          );
       expect(await banco.idsVisiveis('p2'), isEmpty);
     });
   });
@@ -133,15 +163,17 @@ void main() {
       expect(await banco.idsVisiveis('p1'), {'v1', 'v2'});
     });
 
-    test('VAZAMENTO 2: com acesso configurado, só o da coleção aparece',
-        () async {
-      // A linha de coleção lia CollectionItem direto e mostrava vídeo
-      // bloqueado depois de já estar na coleção.
-      await sembrar();
-      await segundoVideo();
-      await colecaoCom('v1');
-      expect(await banco.idsVisiveis('p1'), {'v1'});
-    });
+    test(
+      'VAZAMENTO 2: com acesso configurado, só o da coleção aparece',
+      () async {
+        // A linha de coleção lia CollectionItem direto e mostrava vídeo
+        // bloqueado depois de já estar na coleção.
+        await sembrar();
+        await segundoVideo();
+        await colecaoCom('v1');
+        expect(await banco.idsVisiveis('p1'), {'v1'});
+      },
+    );
 
     test('bloquear vence a coleção liberada', () async {
       await sembrar(estado: EstadoDoVideo.bloqueado);
@@ -161,8 +193,9 @@ void main() {
 
     test('vídeo excluído do catálogo some', () async {
       await sembrar();
-      await (banco.update(banco.videos)..where((t) => t.id.equals('v1')))
-          .write(VideosCompanion(deletadoEm: Value(agora)));
+      await (banco.update(banco.videos)..where((t) => t.id.equals('v1'))).write(
+        VideosCompanion(deletadoEm: Value(agora)),
+      );
       expect(await banco.idsVisiveis('p1'), isEmpty);
     });
 

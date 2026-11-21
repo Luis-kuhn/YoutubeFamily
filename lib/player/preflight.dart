@@ -76,7 +76,9 @@ class PreVoo {
       if (resultado.isCompleted) return;
 
       if (valor.hasError) {
-        resultado.complete(traduzirErro(valor.error, decorrido: relogio.elapsed));
+        resultado.complete(
+          traduzirErro(valor.error, decorrido: relogio.elapsed),
+        );
         return;
       }
 
@@ -173,7 +175,7 @@ class PreVoo {
         // dá ao pai um motivo verdadeiro em vez de um plausível.
         Aptidao.semEmbed,
         'Incorporação recusada (150). Pode ser bloqueio do dono ou id '
-        'inexistente — confira o resultado do oEmbed.',
+            'inexistente — confira o resultado do oEmbed.',
       ),
       YoutubeError.sameAsNotEmbeddable2 => (
         Aptidao.semEmbed,

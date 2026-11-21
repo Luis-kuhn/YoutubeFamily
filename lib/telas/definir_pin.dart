@@ -40,7 +40,7 @@ class DefinirPin {
 
     if (confirmado != true) return false;
 
-    final hash = Pin.criarHash(primeiro);
+    final hash = await Pin.criarHash(primeiro);
     await banco.definirPin(hash: hash.hash, salt: hash.salt);
     return true;
   }

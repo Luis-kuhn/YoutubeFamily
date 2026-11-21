@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 
 import '../auth/porta_com_pin.dart';
@@ -6,6 +5,8 @@ import '../dados/banco.dart';
 import '../kid/cores.dart';
 import '../kid/mascote.dart';
 import '../main.dart';
+import '../tempo/politica_de_tempo.dart';
+import '../ui/botao_focavel.dart';
 import '../ui/escala.dart';
 import '../ui/item_focavel.dart';
 import '../ui/shell_paisagem.dart';
@@ -30,6 +31,14 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
   /// na área de pais, então vale apontar onde ela fica.
   bool _temPin = true;
 
+  /// O perfil que acabou de ser barrado pela regra de tempo, e por quê.
+  ///
+  /// Quando presente, ocupa a tela no lugar da roda de avatares: é aqui que
+  /// a criança descobre que acabou, tanto ao tentar entrar quanto ao voltar
+  /// de um vídeo que foi cortado no meio (§9).
+  PerfilDeCrianca? _barrado;
+  SituacaoDeTempo? _situacao;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -38,14 +47,7 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
 
   Future<void> _carregar() async {
     final sessao = SessaoDoApp.de(context);
-    final perfis =
-        await (sessao.banco.select(sessao.banco.perfisDeCrianca)..where(
-              (p) =>
-                  (p.familiaId.equals(sessao.familiaId)) &
-                  (p.ativo.equals(true)) &
-                  (p.deletadoEm.isNull()),
-            ))
-            .get();
+    final perfis = await sessao.banco.perfisDaFamilia(sessao.familiaId);
     final pin = await sessao.banco.configuracaoDoPin();
     if (!mounted) return;
     setState(() {
@@ -54,6 +56,78 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
       _carregando = false;
     });
   }
+
+  /// Gate de tempo na porta do perfil — §9.
+  ///
+  /// Primeira das três camadas em que a regra é conferida (as outras duas
+  /// são a tela de reprodução e o contador que roda durante o vídeo), pelo
+  /// mesmo motivo que a visibilidade é reconferida em vários pontos: um
+  /// gate só nunca cobre o tempo que passa entre uma tela e a seguinte.
+  Future<void> _entrar(PerfilDeCrianca perfil) async {
+    final sessao = SessaoDoApp.de(context);
+    final situacao = await sessao.banco.situacaoDeTempo(perfil.id);
+    if (!mounted) return;
+
+    if (situacao.bloqueado) {
+      setState(() {
+        _barrado = perfil;
+        _situacao = situacao;
+      });
+      return;
+    }
+
+    final voltouBloqueado = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => HomeCrianca(banco: sessao.banco, perfil: perfil),
+      ),
+    );
+    if (!mounted) return;
+
+    // A home devolve `true` quando o tempo acabou dentro do vídeo. Mostrar
+    // o recado aqui, e não lá, evita uma terceira tela de bloqueio.
+    if (voltouBloqueado == true) {
+      final agora = await sessao.banco.situacaoDeTempo(perfil.id);
+      if (!mounted) return;
+      setState(() {
+        _barrado = perfil;
+        _situacao = agora;
+      });
+    }
+  }
+
+  /// "Mais 15 minutos", atrás do PIN — o mesmo caminho do player.
+  Future<void> _liberarMaisTempo(PerfilDeCrianca perfil) async {
+    final sessao = SessaoDoApp.de(context);
+    final liberou = await confirmarComPin(
+      context,
+      sessao.banco,
+      titulo: 'PIN para liberar mais tempo',
+    );
+    if (!liberou || !mounted) return;
+
+    await sessao.banco.concederTempoExtra(
+      perfilId: perfil.id,
+      minutos: _minutosExtras,
+    );
+    if (!mounted) return;
+
+    final agora = await sessao.banco.situacaoDeTempo(perfil.id);
+    if (!mounted) return;
+
+    // Fora da janela de horário, minuto nenhum resolve — o extra soma ao
+    // limite do dia, não abre a faixa. Reavaliar antes de liberar a tela é o
+    // que impede o adulto de digitar o PIN e não ver nada mudar.
+    if (agora.bloqueado) {
+      setState(() => _situacao = agora);
+      return;
+    }
+    setState(() {
+      _barrado = null;
+      _situacao = null;
+    });
+  }
+
+  static const _minutosExtras = 15;
 
   Future<void> _abrirAreaDePais() {
     final sessao = SessaoDoApp.de(context);
@@ -70,6 +144,9 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
   }
 
   Widget _conteudo(BuildContext context) {
+    final barrado = _barrado;
+    if (barrado != null) return _painelDeBloqueio(context, barrado);
+
     final escala = Escala.de(context);
 
     return Center(
@@ -105,14 +182,7 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
                     // Um autofocus e só um por rota: dois disputam e o
                     // foco inicial vira loteria.
                     autofocus: i == 0,
-                    aoEscolher: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => HomeCrianca(
-                          banco: SessaoDoApp.de(context).banco,
-                          perfil: _perfis[i],
-                        ),
-                      ),
-                    ),
+                    aoEscolher: () => _entrar(_perfis[i]),
                   ),
 
                 // A porta dos pais, explícita.
@@ -143,6 +213,91 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A tela de "acabou" — §9.
+  ///
+  /// Aqui, ao contrário da cobertura dentro do player, botão focável
+  /// funciona: esta é uma rota normal, sem a WebView e sem o `ExcludeFocus`
+  /// que ela obriga.
+  Widget _painelDeBloqueio(BuildContext context, PerfilDeCrianca perfil) {
+    final escala = Escala.de(context);
+    final motivo = _situacao?.motivo;
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: escala.espaco * 2,
+          vertical: escala.espaco,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MascoteAnimado(tamanho: escala.t(88)),
+            SizedBox(height: escala.espaco),
+            Text(
+              switch (motivo) {
+                MotivoDoBloqueio.foraDoDia => 'Hoje não é dia de assistir',
+                MotivoDoBloqueio.foraDaJanela => 'Agora não é hora de assistir',
+                _ => 'Acabou o tempo de hoje',
+              },
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: escala.t(24),
+                color: CoresCrianca.ink,
+              ),
+            ),
+            SizedBox(height: escala.espaco * 0.5),
+            Text(
+              switch (motivo) {
+                MotivoDoBloqueio.foraDoDia =>
+                  '${perfil.nome} pode voltar no dia combinado.',
+                MotivoDoBloqueio.foraDaJanela =>
+                  '${perfil.nome} pode voltar no horário combinado.',
+                _ => '${perfil.nome} já assistiu tudo o que dava hoje.',
+              },
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: escala.t(14),
+                color: CoresCrianca.inkSoft,
+              ),
+            ),
+            SizedBox(height: escala.espaco * 1.2),
+            Wrap(
+              spacing: escala.espaco,
+              runSpacing: escala.espaco * 0.5,
+              alignment: WrapAlignment.center,
+              children: [
+                BotaoFocavel(
+                  rotulo: 'Voltar',
+                  icone: '⬅️',
+                  cor: Colors.white,
+                  debugRotulo: 'voltar-do-bloqueio',
+                  autofocus: true,
+                  aoAtivar: () => setState(() {
+                    _barrado = null;
+                    _situacao = null;
+                  }),
+                ),
+                // Fora da janela de horário — ou num dia que a regra não
+                // cobre — minuto extra não resolve, e não adianta oferecer.
+                // E sem PIN no aparelho, "mais tempo" seria um botão que a
+                // própria criança aperta.
+                if (_temPin && (_situacao?.extraResolve ?? false))
+                  BotaoFocavel(
+                    rotulo: 'Mais tempo',
+                    icone: '⏱️',
+                    debugRotulo: 'mais-tempo',
+                    aoAtivar: () => _liberarMaisTempo(perfil),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

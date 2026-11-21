@@ -6,14 +6,21 @@ import '../dados/enums.dart';
 import '../ingestao/aprovador.dart';
 import '../ingestao/cliente_youtube.dart';
 import '../ingestao/importador.dart';
+import '../ingestao/link.dart';
+import '../ingestao/sincronizador_de_fontes.dart';
 import '../kid/cores.dart';
+import '../ui/barras_do_sistema.dart';
 import '../ui/botao_focavel.dart';
 import '../ui/campo_de_texto_tv.dart';
 import '../ui/escala.dart';
+import '../ui/modo_tv.dart';
 import '../ui/rail_lateral.dart';
 import '../ui/shell_paisagem.dart';
 import 'colecoes.dart';
+import 'historico.dart';
 import 'perfis.dart';
+import 'tempo_de_tela.dart';
+import 'troca_de_catalogo.dart';
 
 /// Área de pais — §13.
 ///
@@ -54,16 +61,41 @@ class _AreaDePaisState extends State<AreaDePais> {
   late final ClienteYoutube _cliente;
   late final Importador _importador;
   late final Aprovador _aprovador;
+  late final SincronizadorDeFontes _sincronizador;
   final _entrada = TextEditingController();
   final _focoDoCampo = FocusNode(debugLabel: 'colar-links');
 
   List<ItemDaFila> _aprovados = [];
   List<ItemDaFila> _pendentes = [];
   List<ItemDaFila> _naoFoiPossivel = [];
+  List<ItemDaFila> _paraRevisar = [];
+  List<Fonte> _fontes = [];
 
   bool _carregando = true;
   String? _progresso;
   String? _mensagem;
+
+  /// Separado de [_progresso] porque roda ao mesmo tempo que ele: a busca
+  /// de vídeos novos nos canais começa sozinha ao abrir a tela, e o pai
+  /// pode colar um link enquanto ela anda.
+  String? _progressoDosCanais;
+
+  /// O pré-voo tem UM player só (ver [Aprovador]), e dois `cueVideoById`
+  /// ao mesmo tempo nele se atropelam. Tudo que usa o pré-voo entra nesta
+  /// fila, um atrás do outro: o "Liberar" de um vídeo de canal pode chegar
+  /// com a verificação dos links colados ainda rodando.
+  Future<void> _filaDoPreVoo = Future.value();
+
+  Future<T> _naFilaDoPreVoo<T>(Future<T> Function() tarefa) {
+    final resultado = _filaDoPreVoo.then((_) => tarefa());
+    _filaDoPreVoo = resultado.then((_) {}, onError: (_) {});
+    return resultado;
+  }
+
+  /// Não pergunta de novo ao YouTube antes disto: o feed vem com
+  /// `Cache-Control: max-age=900`, e entrar e sair da área de pais três
+  /// vezes seguidas baixaria o mesmo feed três vezes.
+  static const _intervaloDeSync = Duration(minutes: 15);
 
   @override
   void initState() {
@@ -71,7 +103,12 @@ class _AreaDePaisState extends State<AreaDePais> {
     _cliente = ClienteYoutube();
     _importador = Importador(banco: widget.banco, cliente: _cliente);
     _aprovador = Aprovador(banco: widget.banco);
-    _carregar();
+    _sincronizador = SincronizadorDeFontes(
+      banco: widget.banco,
+      cliente: _cliente,
+      importador: _importador,
+    );
+    _carregar().then((_) => _sincronizarCanais());
   }
 
   @override
@@ -87,11 +124,15 @@ class _AreaDePaisState extends State<AreaDePais> {
     final aprovados = await widget.banco.aprovados(widget.familiaId);
     final pendentes = await widget.banco.pendentes(widget.familiaId);
     final naoFoiPossivel = await widget.banco.naoFoiPossivel(widget.familiaId);
+    final paraRevisar = await widget.banco.paraRevisar(widget.familiaId);
+    final fontes = await widget.banco.fontesDaFamilia(widget.familiaId);
     if (!mounted) return;
     setState(() {
       _aprovados = aprovados;
       _pendentes = pendentes;
       _naoFoiPossivel = naoFoiPossivel;
+      _paraRevisar = paraRevisar;
+      _fontes = fontes;
       _carregando = false;
     });
   }
@@ -112,7 +153,7 @@ class _AreaDePaisState extends State<AreaDePais> {
 
     var lidos = 0;
     var recusados = 0;
-    var fonte = false;
+    final fontes = <String>[];
 
     await for (final r in _importador.importarColagem(
       texto,
@@ -120,15 +161,36 @@ class _AreaDePaisState extends State<AreaDePais> {
     )) {
       if (r.importado) {
         lidos++;
+      } else if (r.ehFonte) {
+        fontes.add(r.entrada);
       } else {
         recusados++;
-        fonte = fonte || r.ehFonte;
       }
       if (!mounted) return;
       setState(() => _progresso = 'Lendo os links… ($lidos)');
     }
 
+    var seguidos = 0;
+    var naoAchados = 0;
+    var novosDosCanais = 0;
+    for (final entrada in fontes) {
+      if (!mounted) return;
+      setState(() => _progresso = 'Seguindo canal ou playlist…');
+      final r = await _sincronizador.cadastrar(
+        link: LeitorDeLink.ler(entrada),
+        familiaId: widget.familiaId,
+        urlOriginal: entrada,
+      );
+      if (r == null) {
+        naoAchados++;
+      } else {
+        seguidos++;
+        novosDosCanais += r.$2.novos;
+      }
+    }
+
     _entrada.clear();
+    if (fontes.isNotEmpty) await _carregar();
     await _verificarPendentes();
     if (!mounted) return;
 
@@ -136,9 +198,60 @@ class _AreaDePaisState extends State<AreaDePais> {
       _mensagem = [
         if (lidos > 0) '$lidos link(s) adicionados.',
         if (recusados > 0) '$recusados não deram certo.',
-        if (fonte) 'Canal e playlist ainda não têm tela — cadastre vídeos.',
+        if (seguidos > 0)
+          '$seguidos canal(is) ou playlist(s) seguidos — '
+              '$novosDosCanais vídeo(s) esperando você em "Novos dos canais".',
+        if (naoAchados > 0) '$naoAchados canal(is) não foram encontrados.',
       ].join(' ');
     });
+  }
+
+  /// Procura vídeos novos nos canais seguidos — §14: "o app de pai
+  /// sincroniza ao abrir".
+  ///
+  /// Não bloqueia a tela: roda por trás, com a própria faixa, e recarrega
+  /// as listas no fim. O que chega vai para [Banco.paraRevisar], nunca
+  /// direto para as crianças.
+  Future<void> _sincronizarCanais() async {
+    final agora = DateTime.now();
+    final vencidas = [
+      for (final f in _fontes)
+        if (f.ultimoSyncEm == null ||
+            agora.difference(f.ultimoSyncEm!) >= _intervaloDeSync)
+          f,
+    ];
+    if (vencidas.isEmpty) return;
+
+    var novos = 0;
+    var falhas = 0;
+    for (var i = 0; i < vencidas.length; i++) {
+      if (!mounted) return;
+      setState(
+        () => _progressoDosCanais = vencidas.length == 1
+            ? 'Procurando vídeos novos no canal…'
+            : 'Procurando vídeos novos nos canais '
+                  '(${i + 1} de ${vencidas.length})…',
+      );
+      final r = await _sincronizador.sincronizar(vencidas[i]);
+      if (r.ok) {
+        novos += r.novos;
+      } else {
+        falhas++;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _progressoDosCanais = null);
+    await _carregar();
+    if (!mounted) return;
+    if (falhas > 0) {
+      setState(
+        () => _mensagem =
+            'Não deu para falar com o YouTube agora — os canais tentam de '
+            'novo da próxima vez que você abrir esta tela.',
+      );
+    } else if (novos > 0 && _mensagem == null) {
+      setState(() => _mensagem = 'Chegaram vídeos novos dos canais.');
+    }
   }
 
   /// Roda o pré-voo em toda a fila pendente, um atrás do outro.
@@ -153,7 +266,10 @@ class _AreaDePaisState extends State<AreaDePais> {
   /// pré-voo continua obrigatório porque ele responde outra pergunta — se o
   /// vídeo *consegue* tocar fora do YouTube — e um vídeo com incorporação
   /// desativada apareceria na prateleira e falharia na frente da criança.
-  Future<void> _verificarPendentes() async {
+  Future<void> _verificarPendentes() =>
+      _naFilaDoPreVoo(_verificarPendentesAgora);
+
+  Future<void> _verificarPendentesAgora() async {
     final fila = await widget.banco.pendentes(widget.familiaId);
     if (fila.isEmpty) {
       if (mounted) setState(() => _progresso = null);
@@ -174,9 +290,54 @@ class _AreaDePaisState extends State<AreaDePais> {
     await _carregar();
   }
 
+  /// O "sim" do pai a um vídeo que veio de canal.
+  ///
+  /// Liberar não pula o pré-voo, pelo mesmo motivo de [_verificarPendentes]:
+  /// o pai responde se a criança PODE ver; o pré-voo, se o vídeo CONSEGUE
+  /// tocar fora do YouTube.
+  Future<void> _liberar(ItemDaFila item) async {
+    setState(() {
+      _mensagem = null;
+      _progresso = 'Verificando "${item.video.titulo}"…';
+    });
+    final r = await _naFilaDoPreVoo(
+      () => _aprovador.aprovar(
+        video: item.video,
+        videoDaFamiliaId: item.permissao.id,
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      _progresso = null;
+      _mensagem = switch (r.aptidao) {
+        Aptidao.ok => null,
+        Aptidao.semEmbed || Aptidao.indisponivel =>
+          'Esse vídeo não pode tocar fora do YouTube — ficou em '
+              '"Não foi possível".',
+        Aptidao.naoVerificado =>
+          'Não deu para confirmar agora (rede ou limite do YouTube). '
+              'Tente liberar de novo daqui a pouco.',
+      };
+    });
+    await _carregar();
+  }
+
+  Future<void> _pararDeSeguir(Fonte fonte) async {
+    await widget.banco.pararDeSeguir(fonte.id);
+    await _carregar();
+  }
+
   Future<void> _bloquear(ItemDaFila item) async {
     await _aprovador.bloquear(item.permissao.id);
     await _carregar();
+  }
+
+  /// Vale na hora e fica gravado para as próximas aberturas do app.
+  Future<void> _alternarBarras() async {
+    final esconder = !BarrasDoSistema.escondidas;
+    await BarrasDoSistema.definir(esconder: esconder);
+    await widget.banco.definirEsconderBarrasDoSistema(esconder);
+    if (mounted) setState(() {});
   }
 
   Future<void> _abrirCategorias({String? videoId}) async {
@@ -213,7 +374,41 @@ class _AreaDePaisState extends State<AreaDePais> {
           rotulo: 'Perfis',
           aoTocar: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => TelaPerfis(
+              builder: (_) =>
+                  TelaPerfis(banco: widget.banco, familiaId: widget.familiaId),
+            ),
+          ),
+        ),
+        ItemDoRail(
+          emoji: '📜',
+          rotulo: 'Histórico',
+          aoTocar: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => TelaHistorico(
+                banco: widget.banco,
+                familiaId: widget.familiaId,
+              ),
+            ),
+          ),
+        ),
+        ItemDoRail(
+          emoji: '⏱️',
+          rotulo: 'Tempo',
+          aoTocar: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => TelaTempoDeTela(
+                banco: widget.banco,
+                familiaId: widget.familiaId,
+              ),
+            ),
+          ),
+        ),
+        ItemDoRail(
+          emoji: '🔁',
+          rotulo: 'Levar junto',
+          aoTocar: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => TelaTrocaDeCatalogo(
                 banco: widget.banco,
                 familiaId: widget.familiaId,
               ),
@@ -243,19 +438,68 @@ class _AreaDePaisState extends State<AreaDePais> {
 
     return ListView(
       children: [
-        Text(
-          'Área de pais',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: escala.t(22),
-            color: CoresCrianca.ink,
-          ),
+        Row(
+          children: [
+            BotaoFocavel(
+              rotulo: 'Voltar',
+              icone: '⬅️',
+              cor: Colors.white,
+              debugRotulo: 'voltar',
+              aoAtivar: () => Navigator.of(context).pop(),
+            ),
+            SizedBox(width: escala.espaco),
+            Expanded(
+              child: Text(
+                'Área de pais',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: escala.t(22),
+                  color: CoresCrianca.ink,
+                ),
+              ),
+            ),
+          ],
         ),
         SizedBox(height: escala.espaco * 0.8),
         _caixaDeLinks(escala),
         if (_progresso != null) _faixa(escala, _progresso!, ocupado: true),
+        if (_progressoDosCanais != null)
+          _faixa(escala, _progressoDosCanais!, ocupado: true),
         if (_mensagem != null) _faixa(escala, _mensagem!),
         SizedBox(height: escala.espaco * 1.2),
+
+        // Primeiro da lista porque é a única seção que espera uma decisão
+        // do pai — as outras só informam.
+        if (_paraRevisar.isNotEmpty) ...[
+          _secao(escala, '🆕 Novos dos canais', _paraRevisar.length),
+          _vazio(
+            escala,
+            'Chegaram dos canais que você segue. Nada aparece para as '
+            'crianças antes de você liberar.',
+          ),
+          for (final item in _paraRevisar)
+            _LinhaDeVideo(
+              item: item,
+              acoes: [
+                BotaoFocavel(
+                  compacto: true,
+                  rotulo: 'Liberar',
+                  icone: '✅',
+                  cor: Colors.white,
+                  debugRotulo: 'liberar-${item.video.id}',
+                  aoAtivar: () => _liberar(item),
+                ),
+                BotaoFocavel(
+                  compacto: true,
+                  rotulo: 'Bloquear',
+                  icone: '🚫',
+                  debugRotulo: 'bloquear-${item.video.id}',
+                  aoAtivar: () => _bloquear(item),
+                ),
+              ],
+            ),
+          SizedBox(height: escala.espaco),
+        ],
 
         _secao(escala, '✅ Liberados', _aprovados.length),
         if (_aprovados.isEmpty)
@@ -328,6 +572,49 @@ class _AreaDePaisState extends State<AreaDePais> {
             legenda: item.video.motivoInapto,
             acoes: const [],
           ),
+
+        SizedBox(height: escala.espaco),
+        _secao(escala, '📺 Canais e playlists', _fontes.length),
+        _vazio(
+          escala,
+          _fontes.isEmpty
+              ? 'Cole o link de um canal ou playlist na caixa lá em cima para '
+                    'seguir. Os vídeos novos chegam em "Novos dos canais".'
+              : 'Os vídeos novos chegam em "Novos dos canais" sempre que você '
+                    'abre esta tela. O YouTube só mostra os 15 mais recentes de '
+                    'cada um — vídeo antigo, cole o link dele.',
+        ),
+        for (final fonte in _fontes)
+          _LinhaDeFonte(
+            fonte: fonte,
+            aoPararDeSeguir: () => _pararDeSeguir(fonte),
+          ),
+
+        // A TV não tem barra do Android para esconder.
+        if (!ModoTv.ativo.value) ...[
+          SizedBox(height: escala.espaco),
+          _tituloDeSecao(escala, '📱 Este aparelho'),
+          _vazio(
+            escala,
+            BarrasDoSistema.escondidas
+                ? 'A barra do Android fica escondida no app inteiro. Deslize '
+                      'da borda da tela para ela aparecer por um instante.'
+                : 'A barra do Android aparece em cima e embaixo, menos '
+                      'durante os vídeos.',
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: BotaoFocavel(
+              rotulo: BarrasDoSistema.escondidas
+                  ? 'Mostrar a barra do Android'
+                  : 'Esconder a barra do Android',
+              icone: BarrasDoSistema.escondidas ? '👁️' : '🙈',
+              cor: Colors.white,
+              debugRotulo: 'alternar-barras',
+              aoAtivar: _alternarBarras,
+            ),
+          ),
+        ],
 
         SizedBox(height: escala.espaco * 2),
       ],
@@ -418,11 +705,14 @@ class _AreaDePaisState extends State<AreaDePais> {
     );
   }
 
-  Widget _secao(Escala escala, String titulo, int contagem) {
+  Widget _secao(Escala escala, String titulo, int contagem) =>
+      _tituloDeSecao(escala, '$titulo ($contagem)');
+
+  Widget _tituloDeSecao(Escala escala, String titulo) {
     return Padding(
       padding: EdgeInsets.only(bottom: escala.espaco * 0.5),
       child: Text(
-        '$titulo ($contagem)',
+        titulo,
         style: TextStyle(
           fontWeight: FontWeight.w800,
           fontSize: escala.t(17),
@@ -587,5 +877,76 @@ class _LinhaDeVideo extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Um canal ou playlist seguido.
+class _LinhaDeFonte extends StatelessWidget {
+  const _LinhaDeFonte({required this.fonte, required this.aoPararDeSeguir});
+
+  final Fonte fonte;
+  final VoidCallback aoPararDeSeguir;
+
+  @override
+  Widget build(BuildContext context) {
+    final escala = Escala.de(context);
+    final tipo = fonte.tipo == TipoDeFonte.playlist ? 'Playlist' : 'Canal';
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: escala.espaco * 0.6),
+      child: Container(
+        padding: EdgeInsets.all(escala.espaco * 0.6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(escala.raio * 0.8),
+          boxShadow: CoresCrianca.sombra(y: 4, opacidade: 0.1),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    fonte.titulo ?? fonte.youtubeId,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: escala.t(14),
+                      color: CoresCrianca.ink,
+                    ),
+                  ),
+                  Text(
+                    '$tipo · ${_quando(fonte.ultimoSyncEm)}',
+                    style: TextStyle(
+                      fontSize: escala.t(11),
+                      color: CoresCrianca.inkSoft,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: escala.espaco * 0.4),
+            BotaoFocavel(
+              compacto: true,
+              rotulo: 'Parar de seguir',
+              cor: Colors.white,
+              debugRotulo: 'parar-de-seguir-${fonte.id}',
+              aoAtivar: aoPararDeSeguir,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _quando(DateTime? momento) {
+    if (momento == null) return 'ainda não procurado';
+    final passou = DateTime.now().difference(momento);
+    if (passou.inMinutes < 1) return 'procurado agora';
+    if (passou.inHours < 1) return 'procurado há ${passou.inMinutes} min';
+    if (passou.inDays < 1) return 'procurado há ${passou.inHours} h';
+    return 'procurado há ${passou.inDays} dia(s)';
   }
 }

@@ -151,9 +151,7 @@ class _CampoDeTextoTvState extends State<CampoDeTextoTv> {
                   style: TextStyle(
                     fontSize: escala.t(14),
                     fontWeight: FontWeight.w700,
-                    color: vazio
-                        ? const Color(0xFFC9C2D6)
-                        : CoresCrianca.ink,
+                    color: vazio ? const Color(0xFFC9C2D6) : CoresCrianca.ink,
                   ),
                 ),
               ),

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../dados/enums.dart';
+import '../l10n/idioma.dart';
 
 /// Metadados públicos de um vídeo, como o oEmbed devolve.
 class DadosDoVideo {
@@ -64,7 +65,7 @@ class ClienteYoutube {
   final Duration esperaEntreRequisicoes;
   final Duration validadeDoCache;
 
-  static const _userAgent = 'SafeYoutube/0.1 (app familiar; catalogo local)';
+  static const _userAgent = 'Burrow/1.0 (app familiar; catalogo local)';
 
   final _cache = <String, (DateTime, ResultadoOEmbed)>{};
 
@@ -112,9 +113,9 @@ class ClienteYoutube {
     }
 
     if (resposta == null) {
-      return const ResultadoOEmbed(
+      return ResultadoOEmbed(
         aptidao: Aptidao.naoVerificado,
-        motivo: 'Não foi possível falar com o YouTube agora.',
+        motivo: Idioma.textos.ingestaoSemConexao,
       );
     }
 
@@ -134,20 +135,20 @@ class ClienteYoutube {
           final j = jsonDecode(r.body) as Map<String, dynamic>;
           return ResultadoOEmbed(
             aptidao: Aptidao.naoVerificado,
-            motivo: 'Existe e é público. Falta o pré-voo confirmar o embed.',
+            motivo: Idioma.textos.ingestaoExistePublico,
             status: 200,
             dados: DadosDoVideo(
               videoId: videoId,
-              titulo: j['title'] as String? ?? 'Sem título',
+              titulo: j['title'] as String? ?? Idioma.textos.ingestaoSemTitulo,
               canalTitulo: j['author_name'] as String? ?? '',
               canalUrl: j['author_url'] as String?,
               thumbUrl: j['thumbnail_url'] as String? ?? thumb(videoId),
             ),
           );
         } on FormatException {
-          return const ResultadoOEmbed(
+          return ResultadoOEmbed(
             aptidao: Aptidao.naoVerificado,
-            motivo: 'O YouTube respondeu algo que não deu para ler.',
+            motivo: Idioma.textos.ingestaoRespostaIlegivel,
             status: 200,
           );
         }
@@ -156,23 +157,21 @@ class ClienteYoutube {
       case 403:
         return ResultadoOEmbed(
           aptidao: Aptidao.semEmbed,
-          motivo: 'O dono desativou a incorporação deste vídeo.',
+          motivo: Idioma.textos.ingestaoEmbedDesativado,
           status: r.statusCode,
         );
 
       case 404:
-        return const ResultadoOEmbed(
+        return ResultadoOEmbed(
           aptidao: Aptidao.indisponivel,
-          motivo: 'Vídeo privado ou apagado.',
+          motivo: Idioma.textos.ingestaoPrivadoOuApagado,
           status: 404,
         );
 
       default:
         return ResultadoOEmbed(
           aptidao: Aptidao.naoVerificado,
-          motivo:
-              'O YouTube respondeu ${r.statusCode}. Inconclusivo — vale '
-              'tentar de novo mais tarde.',
+          motivo: Idioma.textos.ingestaoInconclusivo(r.statusCode),
           status: r.statusCode,
         );
     }

@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../dados/banco.dart';
 import '../kid/cores.dart';
+import '../l10n/idioma.dart';
 import '../troca/exportador.dart';
 import '../troca/formato.dart';
 import '../troca/importador_de_catalogo.dart';
@@ -13,12 +14,15 @@ import '../troca/partes.dart';
 import '../troca/pasta_de_troca.dart';
 import '../troca/resumo.dart';
 import '../ui/botao_focavel.dart';
+import '../ui/cabecalho_dos_pais.dart';
 import '../ui/campo_de_texto_tv.dart';
 import '../ui/escala.dart';
-import '../ui/rail_lateral.dart';
 import '../ui/shell_paisagem.dart';
+import '../ui/icones.dart';
 
-/// Levar o catálogo para outro aparelho — `docs/troca-de-catalogo.md`.
+/// Levar o catálogo para outro aparelho por um arquivo de texto —
+/// `docs/troca-de-catalogo.md`. Abre pela aba Sincronizar da área dos pais,
+/// em "Enviar" ou "Receber".
 ///
 /// **A legibilidade mora aqui, não no arquivo.** O `.txt` é JSONL puro, para
 /// qualquer leitor de mercado engolir; quem traduz para gente é esta tela, e
@@ -132,9 +136,8 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
     if (!mounted) return;
     setState(() {
       _mensagem = partes.length == 1
-          ? 'Copiado. Cole na área de pais do outro aparelho.'
-          : 'Parte ${_parteAtual + 1} copiada. Cole ela lá antes de vir '
-                'buscar a próxima.';
+          ? context.textos.trocaCopiado
+          : context.textos.trocaParteCopiada(_parteAtual + 1);
     });
   }
 
@@ -154,19 +157,19 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
       if (!mounted) return;
       setState(() {
         _ocupado = false;
-        _mensagem =
-            'Não deu para salvar o arquivo (${erro.osError?.message ?? erro.message}). '
-            'Copiar e colar continua funcionando.';
+        _mensagem = context.textos.trocaNaoSalvou(
+          erro.osError?.message ?? erro.message,
+        );
       });
       return;
     }
     if (!mounted) return;
     setState(() {
       _ocupado = false;
-      _mensagem =
-          'Salvo: ${arquivo.uri.pathSegments.last}. No outro aparelho, '
-          'abra Receber e escolha o arquivo. Pelo computador: '
-          'adb pull ${arquivo.path}';
+      _mensagem = context.textos.trocaSalvo(
+        arquivo.uri.pathSegments.last,
+        arquivo.path,
+      );
     });
     await _listarArquivos();
   }
@@ -197,10 +200,17 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
     if (!aceita.completo) {
       setState(() {
         _ocupado = false;
-        _mensagem =
-            'Parte ${aceita.parte} de ${aceita.total} recebida'
-            '${aceita.repetida ? ' (essa já tinha vindo)' : ''}. '
-            'Falta colar: ${aceita.faltando.join(', ')}.';
+        _mensagem = aceita.repetida
+            ? context.textos.trocaParteRecebidaRepetida(
+                aceita.parte,
+                aceita.total,
+                aceita.faltando.join(', '),
+              )
+            : context.textos.trocaParteRecebida(
+                aceita.parte,
+                aceita.total,
+                aceita.faltando.join(', '),
+              );
       });
       return;
     }
@@ -244,10 +254,11 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
     if (!(recebida as ParteAceita).completo) {
       setState(() {
         _ocupado = false;
-        _mensagem =
-            '${arquivo.nome} é só a parte ${recebida.parte} de '
-            '${recebida.total} — partes são para colar na TV. Use o arquivo '
-            'que o "Salvar arquivo" gera, que vem inteiro.';
+        _mensagem = context.textos.trocaArquivoEhParte(
+          arquivo.nome,
+          recebida.parte,
+          recebida.total,
+        );
       });
       return;
     }
@@ -286,8 +297,8 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
       _conferencia = null;
       _origemDaConferencia = null;
       _mensagem = deArquivo
-          ? 'Arquivo descartado. Nada foi gravado.'
-          : 'Colagem descartada. Nada foi gravado.';
+          ? context.textos.trocaArquivoDescartado
+          : context.textos.trocaColagemDescartada;
     });
   }
 
@@ -310,9 +321,8 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
       _origemDaConferencia = null;
       _ocupado = false;
       _mensagem = gravados == 0
-          ? 'Nada mudou: este aparelho já estava em dia com esse arquivo.'
-          : 'Pronto. $gravados ${gravados == 1 ? 'item entrou' : 'itens entraram'} '
-                'no catálogo deste aparelho.';
+          ? context.textos.trocaNadaMudou
+          : context.textos.trocaItensEntraram(gravados);
     });
   }
 
@@ -330,26 +340,7 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
   @override
   Widget build(BuildContext context) {
     return ShellPaisagem(
-      mostrarNuvens: false,
-      rail: [
-        ItemDoRail(
-          emoji: '📤',
-          rotulo: 'Enviar',
-          ativo: _modo == ModoDaTroca.exportar,
-          aoTocar: () => _trocarDeModo(ModoDaTroca.exportar),
-        ),
-        ItemDoRail(
-          emoji: '📥',
-          rotulo: 'Receber',
-          ativo: _modo == ModoDaTroca.importar,
-          aoTocar: () => _trocarDeModo(ModoDaTroca.importar),
-        ),
-        ItemDoRail(
-          emoji: '⬅️',
-          rotulo: 'Sair',
-          aoTocar: () => Navigator.of(context).pop(),
-        ),
-      ],
+      mostrarManchas: false,
       corpo: (context) => _modo == ModoDaTroca.exportar
           ? _exportar(context)
           : _importar(context),
@@ -358,23 +349,22 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
 
   Widget _exportar(BuildContext context) {
     final escala = Escala.de(context);
+    final t = context.textos;
     final partes = _partes;
     final resumo = _resumoDaSaida;
 
     return ListView(
       children: [
-        _topo(context, escala, 'Enviar para outro aparelho'),
+        _topo(context, escala, t.trocaEnviarParaOutro),
         if (partes == null || resumo == null)
           const Center(child: CircularProgressIndicator())
         else ...[
-          _cartaoDeResumo(escala, 'Vai neste texto', resumo.frases),
+          _cartaoDeResumo(escala, t.trocaVaiNesteTexto, resumo.frases),
           SizedBox(height: escala.espaco),
           Text(
             partes.length == 1
-                ? 'Copie o texto e cole na área de pais do outro aparelho.'
-                : 'O catálogo é grande, então saiu em ${partes.length} partes. '
-                      'Copie e cole UMA de cada vez — o outro aparelho vai '
-                      'dizendo o que falta.',
+                ? t.trocaCopieECole
+                : t.trocaCatalogoGrande(partes.length),
             style: _corpoDeTexto(escala),
           ),
           SizedBox(height: escala.espaco),
@@ -386,17 +376,17 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
             children: [
               BotaoFocavel(
                 rotulo: partes.length == 1
-                    ? 'Copiar o texto'
-                    : 'Copiar a parte ${_parteAtual + 1} de ${partes.length}',
-                icone: '📋',
+                    ? t.trocaCopiarTexto
+                    : t.trocaCopiarParte(_parteAtual + 1, partes.length),
+                icone: Icone.colar,
                 autofocus: true,
                 debugRotulo: 'copiar',
                 aoAtivar: _copiar,
               ),
               if (partes.length > 1)
                 BotaoFocavel(
-                  rotulo: 'Próxima parte',
-                  icone: '➡️',
+                  rotulo: t.trocaProximaParte,
+                  icone: Icone.avancar,
                   cor: CoresCrianca.sky,
                   debugRotulo: 'proxima-parte',
                   aoAtivar: () => setState(
@@ -405,8 +395,8 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
                 ),
               if (_pasta != null)
                 BotaoFocavel(
-                  rotulo: 'Salvar arquivo',
-                  icone: '💾',
+                  rotulo: t.trocaSalvarArquivo,
+                  icone: Icone.arquivo,
                   cor: CoresCrianca.mint,
                   debugRotulo: 'salvar-arquivo',
                   aoAtivar: _ocupado ? () {} : _salvarArquivo,
@@ -426,20 +416,17 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
 
   Widget _importar(BuildContext context) {
     final escala = Escala.de(context);
+    final t = context.textos;
     final conferencia = _conferencia;
 
     return ListView(
       children: [
-        _topo(context, escala, 'Receber de outro aparelho'),
-        Text(
-          'Cole aqui o texto que o outro aparelho gerou. Na TV, abra o campo '
-          'e leia o QR com o celular: dá para colar de lá.',
-          style: _corpoDeTexto(escala),
-        ),
+        _topo(context, escala, t.trocaReceberDeOutro),
+        Text(t.trocaColeAqui, style: _corpoDeTexto(escala)),
         SizedBox(height: escala.espaco),
         CampoDeTextoTv(
           controlador: _entrada,
-          dica: 'Colar o catálogo',
+          dica: t.trocaColarCatalogo,
           linhas: 6,
           focusNode: _focoDoCampo,
           debugRotulo: 'colar-catalogo',
@@ -449,24 +436,24 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
         Row(
           children: [
             BotaoFocavel(
-              rotulo: 'Conferir',
-              icone: '🔎',
+              rotulo: t.trocaConferir,
+              icone: Icone.buscar,
               debugRotulo: 'conferir',
               aoAtivar: _ocupado ? () {} : _conferir,
             ),
             if (conferencia != null) ...[
               SizedBox(width: escala.espaco),
               BotaoFocavel(
-                rotulo: 'Importar',
-                icone: '✅',
+                rotulo: t.trocaImportar,
+                icone: Icone.confirmar,
                 cor: CoresCrianca.mint,
                 debugRotulo: 'importar',
                 aoAtivar: _ocupado ? () {} : _aplicar,
               ),
               SizedBox(width: escala.espaco),
               BotaoFocavel(
-                rotulo: 'Cancelar',
-                icone: '✖️',
+                rotulo: t.comumCancelar,
+                icone: Icone.fechar,
                 cor: Colors.white,
                 debugRotulo: 'cancelar',
                 aoAtivar: _cancelar,
@@ -479,7 +466,7 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
           SizedBox(height: escala.espaco),
           _cartaoDeResumo(
             escala,
-            'Isto é o que vai entrar neste aparelho',
+            t.trocaIstoVaiEntrar,
             conferencia.resumo.frases,
           ),
           for (final aviso in conferencia.avisos.toSet()) _faixa(escala, aviso),
@@ -488,15 +475,14 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
           if (conferencia.recusas.isNotEmpty) ...[
             SizedBox(height: escala.espaco),
             Text(
-              '${conferencia.recusas.length} '
-              '${conferencia.recusas.length == 1 ? 'linha ficou de fora' : 'linhas ficaram de fora'}:',
+              t.trocaLinhasDeFora(conferencia.recusas.length),
               style: _corpoDeTexto(escala),
             ),
             for (final recusa in conferencia.recusas.take(5))
               Text('• $recusa', style: _corpoDeTexto(escala)),
             if (conferencia.recusas.length > 5)
               Text(
-                '• e mais ${conferencia.recusas.length - 5}…',
+                '• ${t.trocaEMais(conferencia.recusas.length - 5)}',
                 style: _corpoDeTexto(escala),
               ),
           ],
@@ -514,10 +500,11 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
   List<Widget> _arquivosParaAbrir(Escala escala) {
     final arquivos = _arquivos ?? const <ArquivoDeTroca>[];
     final pasta = _pasta!.diretorio.path;
+    final t = context.textos;
     return [
       SizedBox(height: escala.espaco * 1.4),
       Text(
-        'Ou abra um arquivo deste aparelho',
+        t.trocaOuAbraArquivo,
         style: TextStyle(
           fontWeight: FontWeight.w800,
           fontSize: escala.t(16),
@@ -526,11 +513,7 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
       ),
       SizedBox(height: escala.espaco * 0.4),
       if (arquivos.isEmpty)
-        Text(
-          'Nenhum arquivo ainda. Pelo computador: '
-          'adb push safeyoutube-AAAA-MM-DD.txt $pasta/',
-          style: _corpoDeTexto(escala),
-        )
+        Text(t.trocaNenhumArquivo(pasta), style: _corpoDeTexto(escala))
       else
         Wrap(
           spacing: escala.espaco,
@@ -541,7 +524,7 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
             for (final arquivo in arquivos.take(5))
               BotaoFocavel(
                 rotulo: '${arquivo.nome} · ${_tamanho(arquivo.bytes)}',
-                icone: '📄',
+                icone: Icone.arquivo,
                 cor: Colors.white,
                 debugRotulo: 'arquivo:${arquivo.nome}',
                 aoAtivar: _ocupado ? () {} : () => _abrirArquivo(arquivo),
@@ -550,10 +533,10 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
         ),
       SizedBox(height: escala.espaco * 0.6),
       Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: BotaoFocavel(
-          rotulo: 'Procurar de novo',
-          icone: '🔄',
+          rotulo: t.controleProcurarDeNovo,
+          icone: Icone.atualizar,
           cor: CoresCrianca.sky,
           compacto: true,
           debugRotulo: 'procurar-arquivos',
@@ -563,34 +546,51 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
     ];
   }
 
-  static String _tamanho(int bytes) =>
-      bytes < 1024 ? '$bytes bytes' : '${(bytes / 1024).ceil()} KB';
+  static String _tamanho(int bytes) => bytes < 1024
+      ? Idioma.textos.trocaBytes(bytes)
+      : '${(bytes / 1024).ceil()} KB';
 
-  Widget _topo(BuildContext context, Escala escala, String titulo) => Padding(
-    padding: EdgeInsets.only(bottom: escala.espaco),
-    child: Row(
-      children: [
-        BotaoFocavel(
-          rotulo: 'Voltar',
-          icone: '⬅️',
-          cor: Colors.white,
-          debugRotulo: 'voltar',
-          aoAtivar: () => Navigator.of(context).pop(),
-        ),
-        SizedBox(width: escala.espaco),
-        Expanded(
-          child: Text(
-            titulo,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: escala.t(22),
-              color: CoresCrianca.ink,
+  /// Cabeçalho e as duas abas, Enviar e Receber — o que antes ficava num
+  /// rail lateral de emojis.
+  Widget _topo(BuildContext context, Escala escala, String titulo) {
+    Widget aba(Icone icone, String rotulo, ModoDaTroca modo) => BotaoFocavel(
+      rotulo: rotulo,
+      icone: icone,
+      cor: _modo == modo ? CoresCrianca.pinkDeep : Colors.white,
+      debugRotulo: 'aba-$rotulo',
+      aoAtivar: () => _trocarDeModo(modo),
+    );
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: escala.espaco),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CabecalhoDosPais(
+            titulo: context.textos.trocaArquivoDeTexto,
+            subtitulo: titulo,
+          ),
+          FocusTraversalGroup(
+            child: Wrap(
+              spacing: escala.espaco * 0.6,
+              children: [
+                aba(
+                  Icone.enviar,
+                  context.textos.sincEnviar,
+                  ModoDaTroca.exportar,
+                ),
+                aba(
+                  Icone.receber,
+                  context.textos.sincReceber,
+                  ModoDaTroca.importar,
+                ),
+              ],
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   Widget _cartaoDeResumo(Escala escala, String titulo, List<String> frases) =>
       Container(
@@ -612,7 +612,7 @@ class _TelaTrocaDeCatalogoState extends State<TelaTrocaDeCatalogo> {
             ),
             SizedBox(height: escala.espaco * 0.4),
             if (frases.isEmpty)
-              Text('Nada ainda.', style: _corpoDeTexto(escala))
+              Text(Idioma.textos.trocaNadaAinda, style: _corpoDeTexto(escala))
             else
               for (final frase in frases)
                 Padding(

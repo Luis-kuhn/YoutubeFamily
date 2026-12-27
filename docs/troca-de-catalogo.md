@@ -2,7 +2,8 @@
 
 Plano de projeto, e o que existe hoje. **Implementado**: formato, validador,
 partes, resumo, exportador, importador, pasta de arquivo e a tela (rota
-`🔁 Levar junto` na área de pais), com 80 testes (12 de formato, 25 de entrada
+"Arquivo de texto" na aba Sincronizar da área de pais; antes de 18/12/2026
+se chamava "🔁 Levar junto"), com 80 testes (12 de formato, 25 de entrada
 hostil, 11 de partes, 4 de resumo, 11 de ponta a ponta, 9 de arquivo em disco,
 8 de tela/foco na TV). Os dois caminhos — copiar-e-colar e arquivo com
 `adb push`/`pull` — foram verificados no emulador (Android 16) em 2026-10-05.
@@ -368,7 +369,9 @@ lido, binário recusado, arquivo salvo pelo Bloco de Notas (BOM + CRLF) aceito.
 Salvar arquivo e o arquivo da lista; abrir um arquivo no meio de uma colagem
 em partes não estraga as partes.
 
-Todos existem. A tela entra pela área de pais, no rail: **🔁 Levar junto**.
+Todos existem. A tela entra pela área de pais, aba **Sincronizar**, cartão
+**Arquivo de texto (.txt)**: o botão **Enviar** abre na exportação e o
+**Receber** na importação.
 
 ---
 
@@ -395,7 +398,7 @@ mesmo assim. **Desinstalar o app apaga a pasta** — tire o arquivo antes com
 
 ### Exportar
 
-1. Área de pais → PIN → **🔁 Levar junto** → **Enviar**.
+1. Área de pais → PIN → **Sincronizar** → **Arquivo de texto** → **Enviar**.
 2. A tela mostra o resumo do que vai, com **Copiar o texto** e **Salvar
    arquivo**. O arquivo sai inteiro, em parte única:
    `safeyoutube-AAAA-MM-DD.txt`. Salvar de novo no mesmo dia substitui o
@@ -407,7 +410,7 @@ mesmo assim. **Desinstalar o app apaga a pasta** — tire o arquivo antes com
 
 1. Copie o texto inteiro — **da primeira linha (a que começa com
    `{"formato"`) até a última**.
-2. Área de pais → PIN → **🔁 Levar junto** → **Receber**.
+2. Área de pais → PIN → **Sincronizar** → **Arquivo de texto** → **Receber**.
 3. Cole no campo e toque em **Conferir**.
 4. Leia o resumo — *"2 perfis, Heloisa 60 min/dia das 7h às 19h, 128 vídeos"* —
    e confirme. Esse resumo é montado do que o app leu de verdade, não do que o
@@ -422,7 +425,8 @@ escrever lá cai no campo da TV.
 
 1. No aparelho de origem: **Enviar**. Catálogo grande sai em partes numeradas
    ("parte 1 de 4"), com **Próxima parte**. Mande as partes para o seu celular.
-2. Na TV: Área de pais → PIN → **🔁 Levar junto** → **Receber**.
+2. Na TV: Área de pais → PIN → **Sincronizar** → **Arquivo de texto** →
+   **Receber**.
 3. Abra o campo, leia o QR com o celular, cole a **parte 1**, confirme.
 4. A tela diz *"parte 1 de 4 recebida"*. Repita para as outras. A ordem não
    importa; parte repetida é ignorada.

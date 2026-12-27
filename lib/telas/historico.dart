@@ -4,9 +4,12 @@ import '../dados/banco.dart';
 import '../dados/enums.dart';
 import '../ingestao/aprovador.dart';
 import '../kid/cores.dart';
+import '../l10n/idioma.dart';
 import '../ui/botao_focavel.dart';
+import '../ui/cabecalho_dos_pais.dart';
 import '../ui/escala.dart';
 import '../ui/shell_paisagem.dart';
+import '../ui/icones.dart';
 
 /// O que cada criança assistiu nos últimos dias — §13.
 ///
@@ -24,11 +27,17 @@ class TelaHistorico extends StatefulWidget {
     super.key,
     required this.banco,
     required this.familiaId,
+    this.perfilId,
     this.agora,
   });
 
   final Banco banco;
   final String familiaId;
+
+  /// Abre já nesta criança, sem a escolha de perfil: é como a aba Crianças
+  /// chega aqui, pelo botão embaixo de cada uma. Nulo, começa na primeira e
+  /// deixa trocar.
+  final String? perfilId;
 
   /// Relógio fixo para o teste; `null` em produção.
   final DateTime? agora;
@@ -59,7 +68,9 @@ class _TelaHistoricoState extends State<TelaHistorico> {
     if (!mounted) return;
     setState(() {
       _perfis = perfis;
-      _perfilId = perfis.isEmpty ? null : perfis.first.id;
+      _perfilId =
+          perfis.where((p) => p.id == widget.perfilId).firstOrNull?.id ??
+          (perfis.isEmpty ? null : perfis.first.id);
     });
     await _carregarHistorico();
   }
@@ -99,62 +110,48 @@ class _TelaHistoricoState extends State<TelaHistorico> {
   @override
   Widget build(BuildContext context) {
     return ShellPaisagem(
-      mostrarNuvens: false,
+      mostrarManchas: false,
       corpo: (context) => _corpo(context),
     );
   }
 
   Widget _corpo(BuildContext context) {
     final escala = Escala.de(context);
+    final t = context.textos;
 
     return ListView(
       children: [
-        Row(
-          children: [
-            BotaoFocavel(
-              rotulo: 'Voltar',
-              icone: '⬅️',
-              cor: Colors.white,
-              debugRotulo: 'voltar',
-              autofocus: true,
-              aoAtivar: () => Navigator.of(context).pop(),
-            ),
-            SizedBox(width: escala.espaco),
-            Expanded(
-              child: Text(
-                'O que assistiram',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: escala.t(22),
-                  color: CoresCrianca.ink,
-                ),
-              ),
-            ),
-          ],
+        CabecalhoDosPais(
+          titulo: t.criancasHistoricoDetalhe,
+          subtitulo: _soUmaCrianca
+              ? _perfis.where((p) => p.id == _perfilId).firstOrNull?.nome
+              : null,
+          autofocusNoVoltar: true,
         ),
-        SizedBox(height: escala.espaco * 0.8),
         if (_perfis.isEmpty && !_carregando)
-          _aviso(escala, 'Nenhum perfil ainda. Crie um em 🙂 Perfis.')
+          _aviso(escala, t.historicoNenhumPerfil)
         else ...[
-          _seletorDePerfil(escala),
-          SizedBox(height: escala.espaco),
+          if (!_soUmaCrianca) ...[
+            _seletorDePerfil(escala),
+            SizedBox(height: escala.espaco),
+          ],
           if (_carregando)
             const Center(child: CircularProgressIndicator())
           else if (_itens.isEmpty)
-            _aviso(escala, 'Nada assistido neste aparelho nos últimos 7 dias.')
+            _aviso(escala, t.historicoNadaAssistido)
           else
             ..._gruposPorDia(escala),
           SizedBox(height: escala.espaco * 0.6),
-          _aviso(
-            escala,
-            'Mostra só o que foi assistido neste aparelho. O histórico não '
-            'vai junto em "Levar junto".',
-          ),
+          _aviso(escala, t.historicoSoNesteAparelho),
         ],
         SizedBox(height: escala.espaco * 2),
       ],
     );
   }
+
+  /// Veio pela criança: a tela é só dela.
+  bool get _soUmaCrianca =>
+      widget.perfilId != null && _perfis.any((p) => p.id == widget.perfilId);
 
   Widget _seletorDePerfil(Escala escala) {
     return Wrap(
@@ -165,7 +162,7 @@ class _TelaHistoricoState extends State<TelaHistorico> {
           BotaoFocavel(
             compacto: true,
             rotulo: perfil.nome,
-            icone: perfil.id == _perfilId ? '👉' : null,
+            icone: perfil.id == _perfilId ? Icone.confirmar : null,
             cor: perfil.id == _perfilId ? CoresCrianca.pinkDeep : Colors.white,
             debugRotulo: 'historico-${perfil.nome}',
             aoAtivar: () => _escolher(perfil.id),
@@ -211,16 +208,6 @@ class _TelaHistoricoState extends State<TelaHistorico> {
   static int _somar(List<ItemDoHistorico> itens) =>
       itens.fold(0, (soma, i) => soma + i.evento.segundosAssistidos);
 
-  static const _semana = [
-    'domingo',
-    'segunda',
-    'terça',
-    'quarta',
-    'quinta',
-    'sexta',
-    'sábado',
-  ];
-
   String _nomeDoDia(DateTime dia) {
     final hoje = Banco.inicioDoDia(_agora);
     final diferenca = DateTime(
@@ -231,12 +218,14 @@ class _TelaHistoricoState extends State<TelaHistorico> {
     // Em horas e arredondado, não `inDays`: no dia em que o horário de
     // verão muda, a diferença entre duas meias-noites é 23 ou 25 horas.
     final dias = (diferenca / 24).round();
-    if (dias == 0) return 'Hoje';
-    if (dias == 1) return 'Ontem';
-    final semana = _semana[dia.weekday % 7];
-    final dd = dia.day.toString().padLeft(2, '0');
-    final mm = dia.month.toString().padLeft(2, '0');
-    return '${semana[0].toUpperCase()}${semana.substring(1)}, $dd/$mm';
+    final t = context.textos;
+    if (dias == 0) return t.historicoHoje;
+    if (dias == 1) return t.historicoOntem;
+    final semana = t.nomeDoDia(dia.weekday % 7);
+    return t.historicoDiaDaSemana(
+      '${semana[0].toUpperCase()}${semana.substring(1)}',
+      t.diaEMes(dia),
+    );
   }
 
   Widget _aviso(Escala escala, String texto) => Text(
@@ -252,12 +241,15 @@ class _TelaHistoricoState extends State<TelaHistorico> {
 /// Minutos em português de pai: "menos de 1 min" em vez de "0 min", que
 /// soaria como se a criança não tivesse assistido nada.
 String _minutos(int segundos) {
-  if (segundos < 60) return 'menos de 1 min';
+  final t = Idioma.textos;
+  if (segundos < 60) return t.historicoMenosDeUmMinuto;
   final minutos = (segundos / 60).round();
-  if (minutos < 60) return '$minutos min';
+  if (minutos < 60) return t.tempoMinutos(minutos);
   final h = minutos ~/ 60;
   final m = minutos % 60;
-  return m == 0 ? '${h}h' : '${h}h${m.toString().padLeft(2, '0')}';
+  return m == 0
+      ? t.historicoHoras(h)
+      : t.historicoHorasEMinutos(h, m.toString().padLeft(2, '0'));
 }
 
 class _LinhaDoHistorico extends StatelessWidget {
@@ -322,9 +314,9 @@ class _LinhaDoHistorico extends StatelessWidget {
                     [
                       hora,
                       _minutos(evento.segundosAssistidos),
-                      if (evento.concluido) 'até o fim',
+                      if (evento.concluido) context.textos.historicoAteOFim,
                       if (video.canalTitulo != null) video.canalTitulo!,
-                      if (bloqueado) 'bloqueado depois',
+                      if (bloqueado) context.textos.historicoBloqueadoDepois,
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -343,8 +335,8 @@ class _LinhaDoHistorico extends StatelessWidget {
               SizedBox(width: escala.espaco * 0.4),
               BotaoFocavel(
                 compacto: true,
-                rotulo: 'Bloquear',
-                icone: '🚫',
+                rotulo: context.textos.paisBloquear,
+                icone: Icone.bloquear,
                 debugRotulo: 'bloquear-historico-${evento.id}',
                 aoAtivar: aoBloquear!,
               ),

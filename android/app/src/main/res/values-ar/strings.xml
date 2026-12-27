@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guardar_no_app">احفظ في Burrow</string>
+    <string name="recebido_sem_link">لم أجد رابط YouTube في هذا النص.</string>
+    <string name="recebido_guardado">تم الحفظ في Burrow 📥 وافِق عليه في منطقة الوالدين.</string>
+    <plurals name="recebidos_guardados">
+        <item quantity="zero">لم يُحفظ أي رابط في Burrow 📥</item>
+        <item quantity="one">تم حفظ رابط واحد في Burrow 📥</item>
+        <item quantity="two">تم حفظ رابطين في Burrow 📥</item>
+        <item quantity="few">تم حفظ %d روابط في Burrow 📥</item>
+        <item quantity="many">تم حفظ %d رابطًا في Burrow 📥</item>
+        <item quantity="other">تم حفظ %d رابط في Burrow 📥</item>
+    </plurals>
+    <string name="recebido_ja_estava">هذا الرابط محفوظ في Burrow من قبل 📥</string>
+    <string name="recebidos_cheia">صندوق المستلمة ممتلئ. افتح منطقة الوالدين للموافقة عليها.</string>
+</resources>

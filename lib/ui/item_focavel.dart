@@ -28,6 +28,7 @@ class ItemFocavel extends StatefulWidget {
     super.key,
     required this.construir,
     required this.aoAtivar,
+    this.aoSegurar,
     this.autofocus = false,
     this.focusNode,
     this.debugRotulo,
@@ -50,6 +51,11 @@ class ItemFocavel extends StatefulWidget {
   construir;
 
   final VoidCallback aoAtivar;
+
+  /// Segurar o dedo, só no toque. Nulo, segurar e soltar vale como tocar.
+  /// Não tem par no controle remoto: o que mora aqui é atalho, nunca o único
+  /// caminho para alguma coisa.
+  final VoidCallback? aoSegurar;
 
   /// No máximo UM por rota. Dois disputam e o foco inicial vira loteria.
   final bool autofocus;
@@ -99,6 +105,7 @@ class _ItemFocavelState extends State<ItemFocavel> {
         onTapDown: (_) => setState(() => _pressionado = true),
         onTapUp: (_) => setState(() => _pressionado = false),
         onTapCancel: () => setState(() => _pressionado = false),
+        onLongPress: widget.aoSegurar,
         child: widget.construir(context, _focado, _pressionado),
       ),
     );

@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../kid/cores.dart';
-import '../kid/nuvens.dart';
 import 'escala.dart';
+import 'marca.dart';
 import 'modo_tv.dart';
-import 'rail_lateral.dart';
 
 /// Esqueleto de toda tela do app — §12.
 ///
@@ -18,9 +17,18 @@ class ShellPaisagem extends StatelessWidget {
   const ShellPaisagem({
     super.key,
     required this.corpo,
-    this.rail = const [],
-    this.mostrarNuvens = true,
+    this.mostrarManchas = true,
+    this.margemLateral = true,
+    this.cenario,
+    this.fundo,
   });
+
+  /// O cenário ilustrado atrás da tela — só nas telas da criança. Nulo, o
+  /// creme liso com as manchas suaves.
+  final Cenario? cenario;
+
+  /// Um fundo pronto, no lugar do [cenario]: o tema que a criança escolheu.
+  final Widget? fundo;
 
   /// Callback, não widget pronto, de propósito.
   ///
@@ -29,8 +37,12 @@ class ShellPaisagem extends StatelessWidget {
   /// `Escala.de(context)` estouraria. Recebendo um builder, o contexto que
   /// chega já está abaixo, e o uso errado deixa de ser possível.
   final Widget Function(BuildContext context) corpo;
-  final List<ItemDoRail> rail;
-  final bool mostrarNuvens;
+  final bool mostrarManchas;
+
+  /// Respiro dos lados fora da TV, onde o overscan não existe e o conteúdo
+  /// encostaria na borda do celular. A home desliga: as prateleiras correm
+  /// de ponta a ponta e cuidam da própria margem.
+  final bool margemLateral;
 
   @override
   Widget build(BuildContext context) {
@@ -50,9 +62,11 @@ class ShellPaisagem extends StatelessWidget {
               tamanho: Size(restricoes.maxWidth, restricoes.maxHeight),
               child: _Conteudo(
                 corpo: corpo,
-                rail: rail,
-                mostrarNuvens: mostrarNuvens,
+                mostrarManchas: mostrarManchas,
+                margemLateral: margemLateral,
                 ehTv: ehTv,
+                cenario: cenario,
+                fundo: fundo,
               ),
             );
           },
@@ -65,14 +79,19 @@ class ShellPaisagem extends StatelessWidget {
 class _Conteudo extends StatelessWidget {
   const _Conteudo({
     required this.corpo,
-    required this.rail,
-    required this.mostrarNuvens,
+    required this.mostrarManchas,
+    required this.margemLateral,
     required this.ehTv,
+    this.cenario,
+    this.fundo,
   });
 
+  final Cenario? cenario;
+  final Widget? fundo;
+
   final Widget Function(BuildContext context) corpo;
-  final List<ItemDoRail> rail;
-  final bool mostrarNuvens;
+  final bool mostrarManchas;
+  final bool margemLateral;
   final bool ehTv;
 
   @override
@@ -83,22 +102,25 @@ class _Conteudo extends StatelessWidget {
       backgroundColor: CoresCrianca.cream,
       body: Stack(
         children: [
-          // As nuvens sangram até a borda de propósito: o overscan corta
+          // As manchas sangram até a borda de propósito: o overscan corta
           // decoração sem prejuízo, e o fundo cortado parece intencional.
-          if (mostrarNuvens) const Positioned.fill(child: Nuvens()),
+          if (fundo != null)
+            Positioned.fill(child: fundo!)
+          else if (cenario != null)
+            Positioned.fill(child: FundoIlustrado(cenario!))
+          else if (mostrarManchas)
+            const Positioned.fill(child: FundoBurrow()),
           SafeArea(
-            child: Row(
-              children: [
-                if (rail.isNotEmpty) RailLateral(itens: rail),
-                Expanded(
-                  // O overscan vale só para o CONTEÚDO. É ele que não pode
-                  // ser cortado pela moldura da TV.
-                  child: Padding(
-                    padding: escala.overscan,
-                    child: Builder(builder: corpo),
-                  ),
-                ),
-              ],
+            // Sem rail lateral desde a revisão para o celular: em paisagem ele
+            // comia um oitavo da largura de um telefone por meia dúzia de
+            // emojis sem rótulo. Cada tela põe a navegação no próprio topo.
+            child: Padding(
+              padding: escala.ehTv
+                  ? escala.overscan
+                  : EdgeInsets.symmetric(
+                      horizontal: margemLateral ? escala.espaco * 1.25 : 0,
+                    ),
+              child: Builder(builder: corpo),
             ),
           ),
         ],

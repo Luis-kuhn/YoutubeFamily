@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../dados/banco.dart';
 import '../kid/cores.dart';
+import '../l10n/idioma.dart';
 import '../ui/botao_focavel.dart';
+import '../ui/cabecalho_dos_pais.dart';
 import '../ui/escala.dart';
 import '../ui/shell_paisagem.dart';
 
@@ -24,10 +26,14 @@ class TelaTempoDeTela extends StatefulWidget {
     super.key,
     required this.banco,
     required this.familiaId,
+    this.perfilId,
   });
 
   final Banco banco;
   final String familiaId;
+
+  /// Só esta criança (a aba Crianças chega por ela). Nulo, todas.
+  final String? perfilId;
 
   @override
   State<TelaTempoDeTela> createState() => _TelaTempoDeTelaState();
@@ -46,6 +52,9 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
   List<PerfilDeCrianca> _perfis = [];
   final _regras = <String, RegraDeTempo?>{};
   final _consumo = <String, int>{};
+
+  /// Do [_consumo], o que foi fora do Burrow: jogos, câmera, galeria.
+  final _emApps = <String, int>{};
   final _extras = <String, int>{};
   bool _carregando = true;
 
@@ -56,12 +65,20 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
   }
 
   Future<void> _carregar() async {
-    final perfis = await widget.banco.perfisDaFamilia(widget.familiaId);
+    final todos = await widget.banco.perfisDaFamilia(widget.familiaId);
+    final so = widget.perfilId;
+    final perfis = so == null || !todos.any((p) => p.id == so)
+        ? todos
+        : [
+            for (final p in todos)
+              if (p.id == so) p,
+          ];
     for (final perfil in perfis) {
       _regras[perfil.id] = await widget.banco.regraDeTempo(perfil.id);
-      _consumo[perfil.id] = await widget.banco.segundosAssistidosHoje(
-        perfil.id,
-      );
+      final emApps = await widget.banco.segundosEmAppsHoje(perfil.id);
+      _emApps[perfil.id] = emApps;
+      _consumo[perfil.id] =
+          await widget.banco.segundosAssistidosHoje(perfil.id) + emApps;
       _extras[perfil.id] = await widget.banco.minutosExtrasHoje(perfil.id);
     }
     if (!mounted) return;
@@ -158,7 +175,7 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
   @override
   Widget build(BuildContext context) {
     return ShellPaisagem(
-      mostrarNuvens: false,
+      mostrarManchas: false,
       corpo: (context) => _carregando
           ? const Center(child: CircularProgressIndicator())
           : _corpo(context),
@@ -167,38 +184,21 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
 
   Widget _corpo(BuildContext context) {
     final escala = Escala.de(context);
+    final t = context.textos;
 
     return ListView(
       children: [
-        Row(
-          children: [
-            BotaoFocavel(
-              rotulo: 'Voltar',
-              icone: '⬅️',
-              cor: Colors.white,
-              debugRotulo: 'voltar',
-              autofocus: true,
-              aoAtivar: () => Navigator.of(context).pop(),
-            ),
-            SizedBox(width: escala.espaco),
-            Expanded(
-              child: Text(
-                'Tempo de tela',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: escala.t(22),
-                  color: CoresCrianca.ink,
-                ),
-              ),
-            ),
-          ],
+        CabecalhoDosPais(
+          titulo: t.criancasTempoDeTela,
+          subtitulo: widget.perfilId != null && _perfis.length == 1
+              ? _perfis.single.nome
+              : null,
+          autofocusNoVoltar: true,
         ),
-        SizedBox(height: escala.espaco),
 
         if (_perfis.isEmpty)
           Text(
-            'Nenhum perfil ainda. Crie um em 🙂 Perfis para poder combinar '
-            'o tempo dele.',
+            t.tempoNenhumPerfil,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: escala.t(14),
@@ -209,11 +209,7 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
           for (final perfil in _perfis) _cartao(perfil, escala),
           SizedBox(height: escala.espaco * 0.4),
           Text(
-            'O tempo conta enquanto o vídeo está rodando de verdade — pausa '
-            'e menu não contam. Dois minutos antes de acabar aparece um aviso '
-            'por cima do vídeo; quando acaba, ele para na hora e só volta com '
-            'o PIN. A pausa depois de alguns vídeos não tranca nada: só '
-            'encerra a sequência e devolve a criança à tela inicial.',
+            t.tempoExplicacao,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: escala.t(12),
@@ -226,6 +222,7 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
   }
 
   Widget _cartao(PerfilDeCrianca perfil, Escala escala) {
+    final t = context.textos;
     final regra = _regras[perfil.id];
     final minutos = regra?.minutosPorDia;
     final inicio = regra?.horaInicio;
@@ -266,8 +263,10 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
 
             _stepper(
               escala: escala,
-              titulo: 'Por dia',
-              valor: minutos == null ? 'Sem limite' : '$minutos min',
+              titulo: t.tempoPorDia,
+              valor: minutos == null
+                  ? t.controleSemLimite
+                  : t.tempoMinutos(minutos),
               debugBase: 'minutos-${perfil.nome}',
               aoMenos: () => _mudarMinutos(perfil, -_passo),
               aoMais: () => _mudarMinutos(perfil, _passo),
@@ -288,7 +287,7 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
                 SizedBox(
                   width: escala.t(78),
                   child: Text(
-                    'Horário',
+                    t.tempoHorario,
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: escala.t(13),
@@ -298,7 +297,7 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
                 ),
                 BotaoFocavel(
                   compacto: true,
-                  rotulo: temJanela ? 'Tirar horário' : 'Pôr horário',
+                  rotulo: temJanela ? t.tempoTirarHorario : t.tempoPorHorario,
                   cor: Colors.white,
                   debugRotulo: 'janela-${perfil.nome}',
                   aoAtivar: () => _alternarJanela(perfil),
@@ -309,8 +308,8 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
               SizedBox(height: escala.espaco * 0.45),
               _stepper(
                 escala: escala,
-                titulo: 'Começa',
-                valor: '${inicio}h',
+                titulo: t.tempoComeca,
+                valor: t.tempoHora(inicio),
                 debugBase: 'inicio-${perfil.nome}',
                 aoMenos: () => _mudarHora(perfil, inicio: true, delta: -1),
                 aoMais: () => _mudarHora(perfil, inicio: true, delta: 1),
@@ -318,8 +317,8 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
               SizedBox(height: escala.espaco * 0.35),
               _stepper(
                 escala: escala,
-                titulo: 'Termina',
-                valor: '${fim}h',
+                titulo: t.tempoTermina,
+                valor: t.tempoHora(fim),
                 debugBase: 'fim-${perfil.nome}',
                 aoMenos: () => _mudarHora(perfil, inicio: false, delta: -1),
                 aoMais: () => _mudarHora(perfil, inicio: false, delta: 1),
@@ -327,8 +326,7 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
               if (inicio > fim) ...[
                 SizedBox(height: escala.espaco * 0.35),
                 Text(
-                  'Essa faixa atravessa a meia-noite: vale das ${inicio}h '
-                  'até as ${fim}h do dia seguinte.',
+                  t.tempoAtravessaMeiaNoite(inicio, fim),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: escala.t(11),
@@ -342,10 +340,10 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
               escala: escala,
               // "após 10 vídeos" não cabe na caixa de 96 do valor numa TV;
               // o "após" sobe para o título, que tem folga.
-              titulo: 'Pausa após',
+              titulo: t.tempoPausaApos,
               valor: videos == null
-                  ? 'Desligada'
-                  : '$videos vídeo${videos == 1 ? '' : 's'}',
+                  ? t.protecaoDesligada
+                  : t.tempoVideos(videos),
               debugBase: 'sessao-${perfil.nome}',
               aoMenos: () => _mudarSessao(perfil, -1),
               aoMais: () => _mudarSessao(perfil, 1),
@@ -357,14 +355,24 @@ class _TelaTempoDeTelaState extends State<TelaTempoDeTela> {
   }
 
   /// O que já foi gasto hoje, em português de pai.
+  ///
+  /// O tempo nos jogos entra no mesmo limite dos vídeos. Quando houve jogo,
+  /// o verbo vira "usou" e o pedaço dos jogos aparece à parte: "assistiu"
+  /// esconderia de onde veio metade do tempo.
   String _resumoDeHoje(PerfilDeCrianca perfil, int? minutosPorDia) {
-    final assistidos = ((_consumo[perfil.id] ?? 0) / 60).floor();
+    final usados = ((_consumo[perfil.id] ?? 0) / 60).floor();
+    final emApps = ((_emApps[perfil.id] ?? 0) / 60).floor();
     final extras = _extras[perfil.id] ?? 0;
-    final base = minutosPorDia == null
-        ? 'assistiu $assistidos min hoje'
-        : 'assistiu $assistidos de ${minutosPorDia + extras} min hoje';
+    final t = context.textos;
+    var base = switch ((minutosPorDia == null, emApps == 0)) {
+      (true, true) => t.tempoAssistiuHoje(usados),
+      (true, false) => t.tempoUsouHoje(usados),
+      (false, true) => t.tempoAssistiuDeHoje(usados, minutosPorDia! + extras),
+      (false, false) => t.tempoUsouDeHoje(usados, minutosPorDia! + extras),
+    };
+    if (emApps > 0) base = '$base ${t.tempoEmJogos(emApps)}';
     if (extras == 0) return base;
-    return '$base · +$extras min liberados';
+    return '$base · ${t.tempoExtrasLiberados(extras)}';
   }
 
   Widget _stepper({

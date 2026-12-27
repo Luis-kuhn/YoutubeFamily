@@ -1,22 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- O que aparece entre o toque no ícone e o primeiro quadro do Flutter.
 
-     São as cores médias do primeiro quadro de assets/video/loading.mp4:
-     céu azul em cima, o brilho do sol no meio, o morro verde embaixo. O
-     padrão do `flutter create` era branco liso, e branco liso numa TV vira
-     um flash antes do vídeo entrar. Um degradê nas cores certas some dentro
-     da abertura em vez de brigar com ela.
+     As cores da abertura (lib/ui/abertura.dart): o céu azul em cima,
+     clareando, e o morro verde embaixo. O padrão do `flutter create` era
+     branco liso, e branco liso numa TV vira um flash antes da abertura
+     entrar. Um degradê nas cores certas some dentro dela em vez de brigar.
 
-     Se o vídeo de abertura for trocado, estas três cores precisam ser
-     trocadas junto — senão o flash volta, com outra cor. -->
+     Se a abertura mudar de cores, estas mudam junto — senão o flash volta,
+     com outra cor. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#8A9FD4"
-                android:centerColor="#DBB1A2"
-                android:endColor="#296C4F"
+                android:startColor="#8FD8E3"
+                android:centerColor="#D7F5F7"
+                android:endColor="#8EDD9E"
                 android:type="linear" />
         </shape>
     </item>

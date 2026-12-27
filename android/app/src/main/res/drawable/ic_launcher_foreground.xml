@@ -1,27 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Camada da frente do ícone adaptativo.
+<!-- Camada da frente do ícone adaptativo: a cabaninha do Burrow sobre o violeta.
 
-     A tela do ícone adaptativo tem 108dp, mas cada lançador recorta com uma
-     máscara diferente (círculo, quadrado arredondado, gota) e só os 66dp
-     centrais têm garantia de aparecer. A arte entra em 76dp centralizados —
-     as margens de 16dp de cada lado é que produzem isso (108 − 16 − 16).
+     A arte (`mipmap-*/ic_launcher_art.png`) é gerada por
+     `tool/marca/icones_test.dart` já do tamanho da tela inteira do ícone
+     adaptativo, 108dp, com o céu e o morro sangrando até a borda e o coelho
+     e o buraco dentro dos 66dp centrais — a única parte que toda máscara de
+     lançador (círculo, quadrado arredondado, gota) garante mostrar. Por isso
+     não há margem aqui: a margem já está desenhada na arte.
 
-     **As margens estão no `<item>`, não no `<bitmap>`, e isso importa.**
-     Duas tentativas anteriores falharam: `android:width`/`android:height`
-     dentro de `<bitmap>` são ignorados, e um `<shape>` de 108dp para fixar o
-     tamanho também não segurou — nos dois casos o `layer-list` esticou a
-     arte até preencher a tela inteira e a máscara cortou o escudo e as
-     crianças (visto no emulador). Margem no `<item>` é o que o
-     `LayerDrawable` de fato respeita.
-
-     O que aparece atrás é `fundo_do_icone`, a mesma cor amostrada do
-     arquivo de arte, então não há emenda visível. -->
+     Se um dia a arte voltar a ter fundo próprio e precisar de margem, ponha
+     a margem no `<item>`, não no `<bitmap>`: `android:width`/`height`
+     dentro de `<bitmap>` são ignorados e o `layer-list` estica a arte até
+     preencher tudo (visto no emulador com o ícone antigo). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:left="16dp"
-        android:top="16dp"
-        android:right="16dp"
-        android:bottom="16dp">
+    <item>
         <bitmap
             android:src="@mipmap/ic_launcher_art"
             android:gravity="fill" />

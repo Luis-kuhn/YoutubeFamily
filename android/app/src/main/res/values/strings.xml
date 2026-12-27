@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Os textos nativos do Android (o Compartilhar e os avisos dele). Os do
+     Flutter estão em lib/l10n/. Esta pasta é a língua de reserva, o inglês;
+     values-pt, values-es, values-hi e values-ar trazem as outras. -->
+<resources>
+    <string name="guardar_no_app">Save to Burrow</string>
+    <string name="recebido_sem_link">Couldn’t find a YouTube link in that text.</string>
+    <string name="recebido_guardado">Saved to Burrow 📥 Allow it in the parent area.</string>
+    <plurals name="recebidos_guardados">
+        <item quantity="one">%d link saved to Burrow 📥</item>
+        <item quantity="other">%d links saved to Burrow 📥</item>
+    </plurals>
+    <string name="recebido_ja_estava">That link was already saved in Burrow 📥</string>
+    <string name="recebidos_cheia">The received box is full. Open the parent area to allow them.</string>
+</resources>

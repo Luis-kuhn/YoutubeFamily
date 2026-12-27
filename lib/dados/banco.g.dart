@@ -1813,7 +1813,12 @@ class Fonte extends DataClass implements Insertable<Fonte> {
   final String? titulo;
   final String? thumbUrl;
 
-  /// Uploads novos entram aprovados, ou como pendentes de revisão.
+  /// "Canal de confiança": o pai já disse sim a tudo que vier daqui.
+  ///
+  /// Ligado, upload novo pula "Novos dos canais" e vai direto para o
+  /// pré-voo — que continua sendo o portão técnico. O vídeo nasce
+  /// PENDENTE com [VideosDaFamilia.liberadoSozinho], nunca APROVADO: um
+  /// aprovado com aptidão não verificada sumiria de todas as listas.
   final bool autoAprovar;
   final bool ativo;
   final DateTime? ultimoSyncEm;
@@ -3166,6 +3171,21 @@ class $VideosDaFamiliaTable extends VideosDaFamilia
       'REFERENCES fontes (id)',
     ),
   );
+  static const VerificationMeta _liberadoSozinhoMeta = const VerificationMeta(
+    'liberadoSozinho',
+  );
+  @override
+  late final GeneratedColumn<bool> liberadoSozinho = GeneratedColumn<bool>(
+    'liberado_sozinho',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("liberado_sozinho" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _aprovadoEmMeta = const VerificationMeta(
     'aprovadoEm',
   );
@@ -3197,6 +3217,7 @@ class $VideosDaFamiliaTable extends VideosDaFamilia
     videoId,
     estado,
     origemFonteId,
+    liberadoSozinho,
     aprovadoEm,
     criadoEm,
   ];
@@ -3257,6 +3278,15 @@ class $VideosDaFamiliaTable extends VideosDaFamilia
         ),
       );
     }
+    if (data.containsKey('liberado_sozinho')) {
+      context.handle(
+        _liberadoSozinhoMeta,
+        liberadoSozinho.isAcceptableOrUnknown(
+          data['liberado_sozinho']!,
+          _liberadoSozinhoMeta,
+        ),
+      );
+    }
     if (data.containsKey('aprovado_em')) {
       context.handle(
         _aprovadoEmMeta,
@@ -3314,6 +3344,10 @@ class $VideosDaFamiliaTable extends VideosDaFamilia
         DriftSqlType.string,
         data['${effectivePrefix}origem_fonte_id'],
       ),
+      liberadoSozinho: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}liberado_sozinho'],
+      )!,
       aprovadoEm: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}aprovado_em'],
@@ -3342,6 +3376,13 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
   final String videoId;
   final EstadoDoVideo estado;
   final String? origemFonteId;
+
+  /// Entrou por um canal de confiança ([Fontes.autoAprovar]), sem um "sim"
+  /// do pai a este vídeo em particular.
+  ///
+  /// Fica gravado depois da aprovação de propósito: é o que deixa o pai
+  /// rever, em "Liberados", o que chegou às crianças sem ele olhar.
+  final bool liberadoSozinho;
   final DateTime? aprovadoEm;
   final DateTime criadoEm;
   const VideoDaFamilia({
@@ -3352,6 +3393,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
     required this.videoId,
     required this.estado,
     this.origemFonteId,
+    required this.liberadoSozinho,
     this.aprovadoEm,
     required this.criadoEm,
   });
@@ -3375,6 +3417,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
     if (!nullToAbsent || origemFonteId != null) {
       map['origem_fonte_id'] = Variable<String>(origemFonteId);
     }
+    map['liberado_sozinho'] = Variable<bool>(liberadoSozinho);
     if (!nullToAbsent || aprovadoEm != null) {
       map['aprovado_em'] = Variable<DateTime>(aprovadoEm);
     }
@@ -3397,6 +3440,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
       origemFonteId: origemFonteId == null && nullToAbsent
           ? const Value.absent()
           : Value(origemFonteId),
+      liberadoSozinho: Value(liberadoSozinho),
       aprovadoEm: aprovadoEm == null && nullToAbsent
           ? const Value.absent()
           : Value(aprovadoEm),
@@ -3419,6 +3463,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
         serializer.fromJson<String>(json['estado']),
       ),
       origemFonteId: serializer.fromJson<String?>(json['origemFonteId']),
+      liberadoSozinho: serializer.fromJson<bool>(json['liberadoSozinho']),
       aprovadoEm: serializer.fromJson<DateTime?>(json['aprovadoEm']),
       criadoEm: serializer.fromJson<DateTime>(json['criadoEm']),
     );
@@ -3436,6 +3481,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
         $VideosDaFamiliaTable.$converterestado.toJson(estado),
       ),
       'origemFonteId': serializer.toJson<String?>(origemFonteId),
+      'liberadoSozinho': serializer.toJson<bool>(liberadoSozinho),
       'aprovadoEm': serializer.toJson<DateTime?>(aprovadoEm),
       'criadoEm': serializer.toJson<DateTime>(criadoEm),
     };
@@ -3449,6 +3495,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
     String? videoId,
     EstadoDoVideo? estado,
     Value<String?> origemFonteId = const Value.absent(),
+    bool? liberadoSozinho,
     Value<DateTime?> aprovadoEm = const Value.absent(),
     DateTime? criadoEm,
   }) => VideoDaFamilia(
@@ -3461,6 +3508,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
     origemFonteId: origemFonteId.present
         ? origemFonteId.value
         : this.origemFonteId,
+    liberadoSozinho: liberadoSozinho ?? this.liberadoSozinho,
     aprovadoEm: aprovadoEm.present ? aprovadoEm.value : this.aprovadoEm,
     criadoEm: criadoEm ?? this.criadoEm,
   );
@@ -3479,6 +3527,9 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
       origemFonteId: data.origemFonteId.present
           ? data.origemFonteId.value
           : this.origemFonteId,
+      liberadoSozinho: data.liberadoSozinho.present
+          ? data.liberadoSozinho.value
+          : this.liberadoSozinho,
       aprovadoEm: data.aprovadoEm.present
           ? data.aprovadoEm.value
           : this.aprovadoEm,
@@ -3496,6 +3547,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
           ..write('videoId: $videoId, ')
           ..write('estado: $estado, ')
           ..write('origemFonteId: $origemFonteId, ')
+          ..write('liberadoSozinho: $liberadoSozinho, ')
           ..write('aprovadoEm: $aprovadoEm, ')
           ..write('criadoEm: $criadoEm')
           ..write(')'))
@@ -3511,6 +3563,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
     videoId,
     estado,
     origemFonteId,
+    liberadoSozinho,
     aprovadoEm,
     criadoEm,
   );
@@ -3525,6 +3578,7 @@ class VideoDaFamilia extends DataClass implements Insertable<VideoDaFamilia> {
           other.videoId == this.videoId &&
           other.estado == this.estado &&
           other.origemFonteId == this.origemFonteId &&
+          other.liberadoSozinho == this.liberadoSozinho &&
           other.aprovadoEm == this.aprovadoEm &&
           other.criadoEm == this.criadoEm);
 }
@@ -3537,6 +3591,7 @@ class VideosDaFamiliaCompanion extends UpdateCompanion<VideoDaFamilia> {
   final Value<String> videoId;
   final Value<EstadoDoVideo> estado;
   final Value<String?> origemFonteId;
+  final Value<bool> liberadoSozinho;
   final Value<DateTime?> aprovadoEm;
   final Value<DateTime> criadoEm;
   final Value<int> rowid;
@@ -3548,6 +3603,7 @@ class VideosDaFamiliaCompanion extends UpdateCompanion<VideoDaFamilia> {
     this.videoId = const Value.absent(),
     this.estado = const Value.absent(),
     this.origemFonteId = const Value.absent(),
+    this.liberadoSozinho = const Value.absent(),
     this.aprovadoEm = const Value.absent(),
     this.criadoEm = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3560,6 +3616,7 @@ class VideosDaFamiliaCompanion extends UpdateCompanion<VideoDaFamilia> {
     required String videoId,
     required EstadoDoVideo estado,
     this.origemFonteId = const Value.absent(),
+    this.liberadoSozinho = const Value.absent(),
     this.aprovadoEm = const Value.absent(),
     required DateTime criadoEm,
     this.rowid = const Value.absent(),
@@ -3576,6 +3633,7 @@ class VideosDaFamiliaCompanion extends UpdateCompanion<VideoDaFamilia> {
     Expression<String>? videoId,
     Expression<String>? estado,
     Expression<String>? origemFonteId,
+    Expression<bool>? liberadoSozinho,
     Expression<DateTime>? aprovadoEm,
     Expression<DateTime>? criadoEm,
     Expression<int>? rowid,
@@ -3588,6 +3646,7 @@ class VideosDaFamiliaCompanion extends UpdateCompanion<VideoDaFamilia> {
       if (videoId != null) 'video_id': videoId,
       if (estado != null) 'estado': estado,
       if (origemFonteId != null) 'origem_fonte_id': origemFonteId,
+      if (liberadoSozinho != null) 'liberado_sozinho': liberadoSozinho,
       if (aprovadoEm != null) 'aprovado_em': aprovadoEm,
       if (criadoEm != null) 'criado_em': criadoEm,
       if (rowid != null) 'rowid': rowid,
@@ -3602,6 +3661,7 @@ class VideosDaFamiliaCompanion extends UpdateCompanion<VideoDaFamilia> {
     Value<String>? videoId,
     Value<EstadoDoVideo>? estado,
     Value<String?>? origemFonteId,
+    Value<bool>? liberadoSozinho,
     Value<DateTime?>? aprovadoEm,
     Value<DateTime>? criadoEm,
     Value<int>? rowid,
@@ -3614,6 +3674,7 @@ class VideosDaFamiliaCompanion extends UpdateCompanion<VideoDaFamilia> {
       videoId: videoId ?? this.videoId,
       estado: estado ?? this.estado,
       origemFonteId: origemFonteId ?? this.origemFonteId,
+      liberadoSozinho: liberadoSozinho ?? this.liberadoSozinho,
       aprovadoEm: aprovadoEm ?? this.aprovadoEm,
       criadoEm: criadoEm ?? this.criadoEm,
       rowid: rowid ?? this.rowid,
@@ -3646,6 +3707,9 @@ class VideosDaFamiliaCompanion extends UpdateCompanion<VideoDaFamilia> {
     if (origemFonteId.present) {
       map['origem_fonte_id'] = Variable<String>(origemFonteId.value);
     }
+    if (liberadoSozinho.present) {
+      map['liberado_sozinho'] = Variable<bool>(liberadoSozinho.value);
+    }
     if (aprovadoEm.present) {
       map['aprovado_em'] = Variable<DateTime>(aprovadoEm.value);
     }
@@ -3668,6 +3732,7 @@ class VideosDaFamiliaCompanion extends UpdateCompanion<VideoDaFamilia> {
           ..write('videoId: $videoId, ')
           ..write('estado: $estado, ')
           ..write('origemFonteId: $origemFonteId, ')
+          ..write('liberadoSozinho: $liberadoSozinho, ')
           ..write('aprovadoEm: $aprovadoEm, ')
           ..write('criadoEm: $criadoEm, ')
           ..write('rowid: $rowid')
@@ -4137,6 +4202,40 @@ class $ColecoesTable extends Colecoes with TableInfo<$ColecoesTable, Colecao> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _rodizioPorVezMeta = const VerificationMeta(
+    'rodizioPorVez',
+  );
+  @override
+  late final GeneratedColumn<int> rodizioPorVez = GeneratedColumn<int>(
+    'rodizio_por_vez',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rodizioDiaMeta = const VerificationMeta(
+    'rodizioDia',
+  );
+  @override
+  late final GeneratedColumn<int> rodizioDia = GeneratedColumn<int>(
+    'rodizio_dia',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _rodizioDesdeMeta = const VerificationMeta(
+    'rodizioDesde',
+  );
+  @override
+  late final GeneratedColumn<DateTime> rodizioDesde = GeneratedColumn<DateTime>(
+    'rodizio_desde',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4146,6 +4245,9 @@ class $ColecoesTable extends Colecoes with TableInfo<$ColecoesTable, Colecao> {
     nome,
     icone,
     ordem,
+    rodizioPorVez,
+    rodizioDia,
+    rodizioDesde,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4207,6 +4309,30 @@ class $ColecoesTable extends Colecoes with TableInfo<$ColecoesTable, Colecao> {
         ordem.isAcceptableOrUnknown(data['ordem']!, _ordemMeta),
       );
     }
+    if (data.containsKey('rodizio_por_vez')) {
+      context.handle(
+        _rodizioPorVezMeta,
+        rodizioPorVez.isAcceptableOrUnknown(
+          data['rodizio_por_vez']!,
+          _rodizioPorVezMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rodizio_dia')) {
+      context.handle(
+        _rodizioDiaMeta,
+        rodizioDia.isAcceptableOrUnknown(data['rodizio_dia']!, _rodizioDiaMeta),
+      );
+    }
+    if (data.containsKey('rodizio_desde')) {
+      context.handle(
+        _rodizioDesdeMeta,
+        rodizioDesde.isAcceptableOrUnknown(
+          data['rodizio_desde']!,
+          _rodizioDesdeMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4244,6 +4370,18 @@ class $ColecoesTable extends Colecoes with TableInfo<$ColecoesTable, Colecao> {
         DriftSqlType.int,
         data['${effectivePrefix}ordem'],
       )!,
+      rodizioPorVez: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rodizio_por_vez'],
+      ),
+      rodizioDia: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rodizio_dia'],
+      )!,
+      rodizioDesde: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}rodizio_desde'],
+      ),
     );
   }
 
@@ -4261,6 +4399,20 @@ class Colecao extends DataClass implements Insertable<Colecao> {
   final String nome;
   final String? icone;
   final int ordem;
+
+  /// Rodízio: quantos vídeos ficam à vista por vez. `null` = sem rodízio.
+  ///
+  /// Só a configuração mora aqui — a prateleira da semana é CALCULADA
+  /// (`lib/dados/rodizio.dart`), para todo aparelho chegar ao mesmo
+  /// resultado sem sincronizar estado nenhum. É acordo da família, como
+  /// [RegrasDeTempo], e viaja na troca de catálogo.
+  final int? rodizioPorVez;
+
+  /// Dia da troca, 0 = domingo (mesma convenção de `diasSemana`).
+  final int rodizioDia;
+
+  /// Início do ciclo. "Trocar agora" recua uma semana daqui.
+  final DateTime? rodizioDesde;
   const Colecao({
     required this.id,
     this.atualizadoEm,
@@ -4269,6 +4421,9 @@ class Colecao extends DataClass implements Insertable<Colecao> {
     required this.nome,
     this.icone,
     required this.ordem,
+    this.rodizioPorVez,
+    required this.rodizioDia,
+    this.rodizioDesde,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4286,6 +4441,13 @@ class Colecao extends DataClass implements Insertable<Colecao> {
       map['icone'] = Variable<String>(icone);
     }
     map['ordem'] = Variable<int>(ordem);
+    if (!nullToAbsent || rodizioPorVez != null) {
+      map['rodizio_por_vez'] = Variable<int>(rodizioPorVez);
+    }
+    map['rodizio_dia'] = Variable<int>(rodizioDia);
+    if (!nullToAbsent || rodizioDesde != null) {
+      map['rodizio_desde'] = Variable<DateTime>(rodizioDesde);
+    }
     return map;
   }
 
@@ -4304,6 +4466,13 @@ class Colecao extends DataClass implements Insertable<Colecao> {
           ? const Value.absent()
           : Value(icone),
       ordem: Value(ordem),
+      rodizioPorVez: rodizioPorVez == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rodizioPorVez),
+      rodizioDia: Value(rodizioDia),
+      rodizioDesde: rodizioDesde == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rodizioDesde),
     );
   }
 
@@ -4320,6 +4489,9 @@ class Colecao extends DataClass implements Insertable<Colecao> {
       nome: serializer.fromJson<String>(json['nome']),
       icone: serializer.fromJson<String?>(json['icone']),
       ordem: serializer.fromJson<int>(json['ordem']),
+      rodizioPorVez: serializer.fromJson<int?>(json['rodizioPorVez']),
+      rodizioDia: serializer.fromJson<int>(json['rodizioDia']),
+      rodizioDesde: serializer.fromJson<DateTime?>(json['rodizioDesde']),
     );
   }
   @override
@@ -4333,6 +4505,9 @@ class Colecao extends DataClass implements Insertable<Colecao> {
       'nome': serializer.toJson<String>(nome),
       'icone': serializer.toJson<String?>(icone),
       'ordem': serializer.toJson<int>(ordem),
+      'rodizioPorVez': serializer.toJson<int?>(rodizioPorVez),
+      'rodizioDia': serializer.toJson<int>(rodizioDia),
+      'rodizioDesde': serializer.toJson<DateTime?>(rodizioDesde),
     };
   }
 
@@ -4344,6 +4519,9 @@ class Colecao extends DataClass implements Insertable<Colecao> {
     String? nome,
     Value<String?> icone = const Value.absent(),
     int? ordem,
+    Value<int?> rodizioPorVez = const Value.absent(),
+    int? rodizioDia,
+    Value<DateTime?> rodizioDesde = const Value.absent(),
   }) => Colecao(
     id: id ?? this.id,
     atualizadoEm: atualizadoEm.present ? atualizadoEm.value : this.atualizadoEm,
@@ -4352,6 +4530,11 @@ class Colecao extends DataClass implements Insertable<Colecao> {
     nome: nome ?? this.nome,
     icone: icone.present ? icone.value : this.icone,
     ordem: ordem ?? this.ordem,
+    rodizioPorVez: rodizioPorVez.present
+        ? rodizioPorVez.value
+        : this.rodizioPorVez,
+    rodizioDia: rodizioDia ?? this.rodizioDia,
+    rodizioDesde: rodizioDesde.present ? rodizioDesde.value : this.rodizioDesde,
   );
   Colecao copyWithCompanion(ColecoesCompanion data) {
     return Colecao(
@@ -4366,6 +4549,15 @@ class Colecao extends DataClass implements Insertable<Colecao> {
       nome: data.nome.present ? data.nome.value : this.nome,
       icone: data.icone.present ? data.icone.value : this.icone,
       ordem: data.ordem.present ? data.ordem.value : this.ordem,
+      rodizioPorVez: data.rodizioPorVez.present
+          ? data.rodizioPorVez.value
+          : this.rodizioPorVez,
+      rodizioDia: data.rodizioDia.present
+          ? data.rodizioDia.value
+          : this.rodizioDia,
+      rodizioDesde: data.rodizioDesde.present
+          ? data.rodizioDesde.value
+          : this.rodizioDesde,
     );
   }
 
@@ -4378,14 +4570,27 @@ class Colecao extends DataClass implements Insertable<Colecao> {
           ..write('familiaId: $familiaId, ')
           ..write('nome: $nome, ')
           ..write('icone: $icone, ')
-          ..write('ordem: $ordem')
+          ..write('ordem: $ordem, ')
+          ..write('rodizioPorVez: $rodizioPorVez, ')
+          ..write('rodizioDia: $rodizioDia, ')
+          ..write('rodizioDesde: $rodizioDesde')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, atualizadoEm, deletadoEm, familiaId, nome, icone, ordem);
+  int get hashCode => Object.hash(
+    id,
+    atualizadoEm,
+    deletadoEm,
+    familiaId,
+    nome,
+    icone,
+    ordem,
+    rodizioPorVez,
+    rodizioDia,
+    rodizioDesde,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4396,7 +4601,10 @@ class Colecao extends DataClass implements Insertable<Colecao> {
           other.familiaId == this.familiaId &&
           other.nome == this.nome &&
           other.icone == this.icone &&
-          other.ordem == this.ordem);
+          other.ordem == this.ordem &&
+          other.rodizioPorVez == this.rodizioPorVez &&
+          other.rodizioDia == this.rodizioDia &&
+          other.rodizioDesde == this.rodizioDesde);
 }
 
 class ColecoesCompanion extends UpdateCompanion<Colecao> {
@@ -4407,6 +4615,9 @@ class ColecoesCompanion extends UpdateCompanion<Colecao> {
   final Value<String> nome;
   final Value<String?> icone;
   final Value<int> ordem;
+  final Value<int?> rodizioPorVez;
+  final Value<int> rodizioDia;
+  final Value<DateTime?> rodizioDesde;
   final Value<int> rowid;
   const ColecoesCompanion({
     this.id = const Value.absent(),
@@ -4416,6 +4627,9 @@ class ColecoesCompanion extends UpdateCompanion<Colecao> {
     this.nome = const Value.absent(),
     this.icone = const Value.absent(),
     this.ordem = const Value.absent(),
+    this.rodizioPorVez = const Value.absent(),
+    this.rodizioDia = const Value.absent(),
+    this.rodizioDesde = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ColecoesCompanion.insert({
@@ -4426,6 +4640,9 @@ class ColecoesCompanion extends UpdateCompanion<Colecao> {
     required String nome,
     this.icone = const Value.absent(),
     this.ordem = const Value.absent(),
+    this.rodizioPorVez = const Value.absent(),
+    this.rodizioDia = const Value.absent(),
+    this.rodizioDesde = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        familiaId = Value(familiaId),
@@ -4438,6 +4655,9 @@ class ColecoesCompanion extends UpdateCompanion<Colecao> {
     Expression<String>? nome,
     Expression<String>? icone,
     Expression<int>? ordem,
+    Expression<int>? rodizioPorVez,
+    Expression<int>? rodizioDia,
+    Expression<DateTime>? rodizioDesde,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4448,6 +4668,9 @@ class ColecoesCompanion extends UpdateCompanion<Colecao> {
       if (nome != null) 'nome': nome,
       if (icone != null) 'icone': icone,
       if (ordem != null) 'ordem': ordem,
+      if (rodizioPorVez != null) 'rodizio_por_vez': rodizioPorVez,
+      if (rodizioDia != null) 'rodizio_dia': rodizioDia,
+      if (rodizioDesde != null) 'rodizio_desde': rodizioDesde,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4460,6 +4683,9 @@ class ColecoesCompanion extends UpdateCompanion<Colecao> {
     Value<String>? nome,
     Value<String?>? icone,
     Value<int>? ordem,
+    Value<int?>? rodizioPorVez,
+    Value<int>? rodizioDia,
+    Value<DateTime?>? rodizioDesde,
     Value<int>? rowid,
   }) {
     return ColecoesCompanion(
@@ -4470,6 +4696,9 @@ class ColecoesCompanion extends UpdateCompanion<Colecao> {
       nome: nome ?? this.nome,
       icone: icone ?? this.icone,
       ordem: ordem ?? this.ordem,
+      rodizioPorVez: rodizioPorVez ?? this.rodizioPorVez,
+      rodizioDia: rodizioDia ?? this.rodizioDia,
+      rodizioDesde: rodizioDesde ?? this.rodizioDesde,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4498,6 +4727,15 @@ class ColecoesCompanion extends UpdateCompanion<Colecao> {
     if (ordem.present) {
       map['ordem'] = Variable<int>(ordem.value);
     }
+    if (rodizioPorVez.present) {
+      map['rodizio_por_vez'] = Variable<int>(rodizioPorVez.value);
+    }
+    if (rodizioDia.present) {
+      map['rodizio_dia'] = Variable<int>(rodizioDia.value);
+    }
+    if (rodizioDesde.present) {
+      map['rodizio_desde'] = Variable<DateTime>(rodizioDesde.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4514,6 +4752,9 @@ class ColecoesCompanion extends UpdateCompanion<Colecao> {
           ..write('nome: $nome, ')
           ..write('icone: $icone, ')
           ..write('ordem: $ordem, ')
+          ..write('rodizioPorVez: $rodizioPorVez, ')
+          ..write('rodizioDia: $rodizioDia, ')
+          ..write('rodizioDesde: $rodizioDesde, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6700,6 +6941,377 @@ class ExtrasDeTempoCompanion extends UpdateCompanion<ExtraDeTempo> {
   }
 }
 
+class $UsosDeAppsTable extends UsosDeApps
+    with TableInfo<$UsosDeAppsTable, UsoDeApp> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UsosDeAppsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _perfilIdMeta = const VerificationMeta(
+    'perfilId',
+  );
+  @override
+  late final GeneratedColumn<String> perfilId = GeneratedColumn<String>(
+    'perfil_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES perfis_de_crianca (id)',
+    ),
+  );
+  static const VerificationMeta _pacoteMeta = const VerificationMeta('pacote');
+  @override
+  late final GeneratedColumn<String> pacote = GeneratedColumn<String>(
+    'pacote',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _iniciadoEmMeta = const VerificationMeta(
+    'iniciadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> iniciadoEm = GeneratedColumn<DateTime>(
+    'iniciado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _segundosMeta = const VerificationMeta(
+    'segundos',
+  );
+  @override
+  late final GeneratedColumn<int> segundos = GeneratedColumn<int>(
+    'segundos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    perfilId,
+    pacote,
+    iniciadoEm,
+    segundos,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'usos_de_apps';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UsoDeApp> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('perfil_id')) {
+      context.handle(
+        _perfilIdMeta,
+        perfilId.isAcceptableOrUnknown(data['perfil_id']!, _perfilIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_perfilIdMeta);
+    }
+    if (data.containsKey('pacote')) {
+      context.handle(
+        _pacoteMeta,
+        pacote.isAcceptableOrUnknown(data['pacote']!, _pacoteMeta),
+      );
+    }
+    if (data.containsKey('iniciado_em')) {
+      context.handle(
+        _iniciadoEmMeta,
+        iniciadoEm.isAcceptableOrUnknown(data['iniciado_em']!, _iniciadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_iniciadoEmMeta);
+    }
+    if (data.containsKey('segundos')) {
+      context.handle(
+        _segundosMeta,
+        segundos.isAcceptableOrUnknown(data['segundos']!, _segundosMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UsoDeApp map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UsoDeApp(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      perfilId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}perfil_id'],
+      )!,
+      pacote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pacote'],
+      ),
+      iniciadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}iniciado_em'],
+      )!,
+      segundos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}segundos'],
+      )!,
+    );
+  }
+
+  @override
+  $UsosDeAppsTable createAlias(String alias) {
+    return $UsosDeAppsTable(attachedDatabase, alias);
+  }
+}
+
+class UsoDeApp extends DataClass implements Insertable<UsoDeApp> {
+  final String id;
+  final String perfilId;
+
+  /// O app que o Burrow abriu. Nulo quando a criança saiu por outro caminho
+  /// (os apps recentes, a cortina de notificações) e o Burrow não sabe para
+  /// onde.
+  final String? pacote;
+  final DateTime iniciadoEm;
+
+  /// Tempo com a tela ligada e desbloqueada, acumulado como o
+  /// `segundosAssistidos` dos vídeos: incrementado em SQL a cada batida.
+  final int segundos;
+  const UsoDeApp({
+    required this.id,
+    required this.perfilId,
+    this.pacote,
+    required this.iniciadoEm,
+    required this.segundos,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['perfil_id'] = Variable<String>(perfilId);
+    if (!nullToAbsent || pacote != null) {
+      map['pacote'] = Variable<String>(pacote);
+    }
+    map['iniciado_em'] = Variable<DateTime>(iniciadoEm);
+    map['segundos'] = Variable<int>(segundos);
+    return map;
+  }
+
+  UsosDeAppsCompanion toCompanion(bool nullToAbsent) {
+    return UsosDeAppsCompanion(
+      id: Value(id),
+      perfilId: Value(perfilId),
+      pacote: pacote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pacote),
+      iniciadoEm: Value(iniciadoEm),
+      segundos: Value(segundos),
+    );
+  }
+
+  factory UsoDeApp.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UsoDeApp(
+      id: serializer.fromJson<String>(json['id']),
+      perfilId: serializer.fromJson<String>(json['perfilId']),
+      pacote: serializer.fromJson<String?>(json['pacote']),
+      iniciadoEm: serializer.fromJson<DateTime>(json['iniciadoEm']),
+      segundos: serializer.fromJson<int>(json['segundos']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'perfilId': serializer.toJson<String>(perfilId),
+      'pacote': serializer.toJson<String?>(pacote),
+      'iniciadoEm': serializer.toJson<DateTime>(iniciadoEm),
+      'segundos': serializer.toJson<int>(segundos),
+    };
+  }
+
+  UsoDeApp copyWith({
+    String? id,
+    String? perfilId,
+    Value<String?> pacote = const Value.absent(),
+    DateTime? iniciadoEm,
+    int? segundos,
+  }) => UsoDeApp(
+    id: id ?? this.id,
+    perfilId: perfilId ?? this.perfilId,
+    pacote: pacote.present ? pacote.value : this.pacote,
+    iniciadoEm: iniciadoEm ?? this.iniciadoEm,
+    segundos: segundos ?? this.segundos,
+  );
+  UsoDeApp copyWithCompanion(UsosDeAppsCompanion data) {
+    return UsoDeApp(
+      id: data.id.present ? data.id.value : this.id,
+      perfilId: data.perfilId.present ? data.perfilId.value : this.perfilId,
+      pacote: data.pacote.present ? data.pacote.value : this.pacote,
+      iniciadoEm: data.iniciadoEm.present
+          ? data.iniciadoEm.value
+          : this.iniciadoEm,
+      segundos: data.segundos.present ? data.segundos.value : this.segundos,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UsoDeApp(')
+          ..write('id: $id, ')
+          ..write('perfilId: $perfilId, ')
+          ..write('pacote: $pacote, ')
+          ..write('iniciadoEm: $iniciadoEm, ')
+          ..write('segundos: $segundos')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, perfilId, pacote, iniciadoEm, segundos);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UsoDeApp &&
+          other.id == this.id &&
+          other.perfilId == this.perfilId &&
+          other.pacote == this.pacote &&
+          other.iniciadoEm == this.iniciadoEm &&
+          other.segundos == this.segundos);
+}
+
+class UsosDeAppsCompanion extends UpdateCompanion<UsoDeApp> {
+  final Value<String> id;
+  final Value<String> perfilId;
+  final Value<String?> pacote;
+  final Value<DateTime> iniciadoEm;
+  final Value<int> segundos;
+  final Value<int> rowid;
+  const UsosDeAppsCompanion({
+    this.id = const Value.absent(),
+    this.perfilId = const Value.absent(),
+    this.pacote = const Value.absent(),
+    this.iniciadoEm = const Value.absent(),
+    this.segundos = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UsosDeAppsCompanion.insert({
+    required String id,
+    required String perfilId,
+    this.pacote = const Value.absent(),
+    required DateTime iniciadoEm,
+    this.segundos = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       perfilId = Value(perfilId),
+       iniciadoEm = Value(iniciadoEm);
+  static Insertable<UsoDeApp> custom({
+    Expression<String>? id,
+    Expression<String>? perfilId,
+    Expression<String>? pacote,
+    Expression<DateTime>? iniciadoEm,
+    Expression<int>? segundos,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (perfilId != null) 'perfil_id': perfilId,
+      if (pacote != null) 'pacote': pacote,
+      if (iniciadoEm != null) 'iniciado_em': iniciadoEm,
+      if (segundos != null) 'segundos': segundos,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UsosDeAppsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? perfilId,
+    Value<String?>? pacote,
+    Value<DateTime>? iniciadoEm,
+    Value<int>? segundos,
+    Value<int>? rowid,
+  }) {
+    return UsosDeAppsCompanion(
+      id: id ?? this.id,
+      perfilId: perfilId ?? this.perfilId,
+      pacote: pacote ?? this.pacote,
+      iniciadoEm: iniciadoEm ?? this.iniciadoEm,
+      segundos: segundos ?? this.segundos,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (perfilId.present) {
+      map['perfil_id'] = Variable<String>(perfilId.value);
+    }
+    if (pacote.present) {
+      map['pacote'] = Variable<String>(pacote.value);
+    }
+    if (iniciadoEm.present) {
+      map['iniciado_em'] = Variable<DateTime>(iniciadoEm.value);
+    }
+    if (segundos.present) {
+      map['segundos'] = Variable<int>(segundos.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UsosDeAppsCompanion(')
+          ..write('id: $id, ')
+          ..write('perfilId: $perfilId, ')
+          ..write('pacote: $pacote, ')
+          ..write('iniciadoEm: $iniciadoEm, ')
+          ..write('segundos: $segundos, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RegistrosDeSyncTable extends RegistrosDeSync
     with TableInfo<$RegistrosDeSyncTable, RegistroDeSync> {
   @override
@@ -7779,8 +8391,81 @@ class $AjustesDoAparelhoTable extends AjustesDoAparelho
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _volumeMaximoMeta = const VerificationMeta(
+    'volumeMaximo',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, esconderBarras];
+  late final GeneratedColumn<int> volumeMaximo = GeneratedColumn<int>(
+    'volume_maximo',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _travarNoAppMeta = const VerificationMeta(
+    'travarNoApp',
+  );
+  @override
+  late final GeneratedColumn<bool> travarNoApp = GeneratedColumn<bool>(
+    'travar_no_app',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("travar_no_app" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _atalhoDaTravaMeta = const VerificationMeta(
+    'atalhoDaTrava',
+  );
+  @override
+  late final GeneratedColumn<bool> atalhoDaTrava = GeneratedColumn<bool>(
+    'atalho_da_trava',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("atalho_da_trava" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _galeriaLiberadaMeta = const VerificationMeta(
+    'galeriaLiberada',
+  );
+  @override
+  late final GeneratedColumn<bool> galeriaLiberada = GeneratedColumn<bool>(
+    'galeria_liberada',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("galeria_liberada" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _linguaMeta = const VerificationMeta('lingua');
+  @override
+  late final GeneratedColumn<String> lingua = GeneratedColumn<String>(
+    'lingua',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    esconderBarras,
+    volumeMaximo,
+    travarNoApp,
+    atalhoDaTrava,
+    galeriaLiberada,
+    lingua,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -7807,6 +8492,48 @@ class $AjustesDoAparelhoTable extends AjustesDoAparelho
         ),
       );
     }
+    if (data.containsKey('volume_maximo')) {
+      context.handle(
+        _volumeMaximoMeta,
+        volumeMaximo.isAcceptableOrUnknown(
+          data['volume_maximo']!,
+          _volumeMaximoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('travar_no_app')) {
+      context.handle(
+        _travarNoAppMeta,
+        travarNoApp.isAcceptableOrUnknown(
+          data['travar_no_app']!,
+          _travarNoAppMeta,
+        ),
+      );
+    }
+    if (data.containsKey('atalho_da_trava')) {
+      context.handle(
+        _atalhoDaTravaMeta,
+        atalhoDaTrava.isAcceptableOrUnknown(
+          data['atalho_da_trava']!,
+          _atalhoDaTravaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('galeria_liberada')) {
+      context.handle(
+        _galeriaLiberadaMeta,
+        galeriaLiberada.isAcceptableOrUnknown(
+          data['galeria_liberada']!,
+          _galeriaLiberadaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lingua')) {
+      context.handle(
+        _linguaMeta,
+        lingua.isAcceptableOrUnknown(data['lingua']!, _linguaMeta),
+      );
+    }
     return context;
   }
 
@@ -7824,6 +8551,26 @@ class $AjustesDoAparelhoTable extends AjustesDoAparelho
         DriftSqlType.bool,
         data['${effectivePrefix}esconder_barras'],
       )!,
+      volumeMaximo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}volume_maximo'],
+      ),
+      travarNoApp: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}travar_no_app'],
+      )!,
+      atalhoDaTrava: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}atalho_da_trava'],
+      )!,
+      galeriaLiberada: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}galeria_liberada'],
+      )!,
+      lingua: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lingua'],
+      ),
     );
   }
 
@@ -7841,12 +8588,66 @@ class AjustesDoAparelhoData extends DataClass
   /// Vem ligado: a barra no meio da abertura e da home é o que motivou o
   /// ajuste. Um deslize na borda ainda traz a barra de volta por um instante.
   final bool esconderBarras;
-  const AjustesDoAparelhoData({required this.id, required this.esconderBarras});
+
+  /// Até onde o volume de mídia pode subir enquanto um vídeo toca, em
+  /// porcentagem do máximo do aparelho (10 a 90). `null` = sem limite.
+  ///
+  /// É do aparelho, não do perfil nem da família: 20% no alto-falante do
+  /// celular e 20% na caixa de som da sala são volumes bem diferentes.
+  final int? volumeMaximo;
+
+  /// Se o app se fixa na tela ao abrir, para a criança não sair dele
+  /// sozinha (ver `TravaNoApp`). Vem desligado: fixar mostra uma pergunta
+  /// do Android a cada abertura, e quem nunca pediu a trava não deve
+  /// esbarrar nela.
+  final bool travarNoApp;
+
+  /// Se segurar o cadeado dos Pais por um segundo trava e destrava o app
+  /// na hora (ver `AtalhoDaTrava`). Vem ligado desde 19/12, a pedido do
+  /// usuário: a criança não acha o gesto (um segundo inteiro no cadeado dos
+  /// Pais), e destravar pede o PIN.
+  ///
+  /// O padrão só vale para quem instala agora: aparelhos de antes já têm
+  /// `false` gravado na linha (ver `Banco.atalhoDaTrava`).
+  final bool atalhoDaTrava;
+
+  /// Se a criança pode pegar uma foto da galeria para o fundo da tela dela,
+  /// na tela de temas, sem o PIN. Vem desligado: a galeria pode ter
+  /// qualquer foto da família, e quem libera é o pai. Desligado, a foto
+  /// continua possível, mas pede o PIN.
+  ///
+  /// Do aparelho, e não do perfil: a galeria é a deste aparelho.
+  final bool galeriaLiberada;
+
+  /// A língua do app neste aparelho, pelo `Lingua.codigo` ("pt", "es"...).
+  /// `null` = o pai nunca escolheu, e vale a língua do aparelho.
+  ///
+  /// Do aparelho, e não da família: o tablet da criança pode falar inglês e
+  /// o celular do pai, português.
+  final String? lingua;
+  const AjustesDoAparelhoData({
+    required this.id,
+    required this.esconderBarras,
+    this.volumeMaximo,
+    required this.travarNoApp,
+    required this.atalhoDaTrava,
+    required this.galeriaLiberada,
+    this.lingua,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['esconder_barras'] = Variable<bool>(esconderBarras);
+    if (!nullToAbsent || volumeMaximo != null) {
+      map['volume_maximo'] = Variable<int>(volumeMaximo);
+    }
+    map['travar_no_app'] = Variable<bool>(travarNoApp);
+    map['atalho_da_trava'] = Variable<bool>(atalhoDaTrava);
+    map['galeria_liberada'] = Variable<bool>(galeriaLiberada);
+    if (!nullToAbsent || lingua != null) {
+      map['lingua'] = Variable<String>(lingua);
+    }
     return map;
   }
 
@@ -7854,6 +8655,15 @@ class AjustesDoAparelhoData extends DataClass
     return AjustesDoAparelhoCompanion(
       id: Value(id),
       esconderBarras: Value(esconderBarras),
+      volumeMaximo: volumeMaximo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(volumeMaximo),
+      travarNoApp: Value(travarNoApp),
+      atalhoDaTrava: Value(atalhoDaTrava),
+      galeriaLiberada: Value(galeriaLiberada),
+      lingua: lingua == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lingua),
     );
   }
 
@@ -7865,6 +8675,11 @@ class AjustesDoAparelhoData extends DataClass
     return AjustesDoAparelhoData(
       id: serializer.fromJson<String>(json['id']),
       esconderBarras: serializer.fromJson<bool>(json['esconderBarras']),
+      volumeMaximo: serializer.fromJson<int?>(json['volumeMaximo']),
+      travarNoApp: serializer.fromJson<bool>(json['travarNoApp']),
+      atalhoDaTrava: serializer.fromJson<bool>(json['atalhoDaTrava']),
+      galeriaLiberada: serializer.fromJson<bool>(json['galeriaLiberada']),
+      lingua: serializer.fromJson<String?>(json['lingua']),
     );
   }
   @override
@@ -7873,20 +8688,50 @@ class AjustesDoAparelhoData extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'esconderBarras': serializer.toJson<bool>(esconderBarras),
+      'volumeMaximo': serializer.toJson<int?>(volumeMaximo),
+      'travarNoApp': serializer.toJson<bool>(travarNoApp),
+      'atalhoDaTrava': serializer.toJson<bool>(atalhoDaTrava),
+      'galeriaLiberada': serializer.toJson<bool>(galeriaLiberada),
+      'lingua': serializer.toJson<String?>(lingua),
     };
   }
 
-  AjustesDoAparelhoData copyWith({String? id, bool? esconderBarras}) =>
-      AjustesDoAparelhoData(
-        id: id ?? this.id,
-        esconderBarras: esconderBarras ?? this.esconderBarras,
-      );
+  AjustesDoAparelhoData copyWith({
+    String? id,
+    bool? esconderBarras,
+    Value<int?> volumeMaximo = const Value.absent(),
+    bool? travarNoApp,
+    bool? atalhoDaTrava,
+    bool? galeriaLiberada,
+    Value<String?> lingua = const Value.absent(),
+  }) => AjustesDoAparelhoData(
+    id: id ?? this.id,
+    esconderBarras: esconderBarras ?? this.esconderBarras,
+    volumeMaximo: volumeMaximo.present ? volumeMaximo.value : this.volumeMaximo,
+    travarNoApp: travarNoApp ?? this.travarNoApp,
+    atalhoDaTrava: atalhoDaTrava ?? this.atalhoDaTrava,
+    galeriaLiberada: galeriaLiberada ?? this.galeriaLiberada,
+    lingua: lingua.present ? lingua.value : this.lingua,
+  );
   AjustesDoAparelhoData copyWithCompanion(AjustesDoAparelhoCompanion data) {
     return AjustesDoAparelhoData(
       id: data.id.present ? data.id.value : this.id,
       esconderBarras: data.esconderBarras.present
           ? data.esconderBarras.value
           : this.esconderBarras,
+      volumeMaximo: data.volumeMaximo.present
+          ? data.volumeMaximo.value
+          : this.volumeMaximo,
+      travarNoApp: data.travarNoApp.present
+          ? data.travarNoApp.value
+          : this.travarNoApp,
+      atalhoDaTrava: data.atalhoDaTrava.present
+          ? data.atalhoDaTrava.value
+          : this.atalhoDaTrava,
+      galeriaLiberada: data.galeriaLiberada.present
+          ? data.galeriaLiberada.value
+          : this.galeriaLiberada,
+      lingua: data.lingua.present ? data.lingua.value : this.lingua,
     );
   }
 
@@ -7894,44 +8739,87 @@ class AjustesDoAparelhoData extends DataClass
   String toString() {
     return (StringBuffer('AjustesDoAparelhoData(')
           ..write('id: $id, ')
-          ..write('esconderBarras: $esconderBarras')
+          ..write('esconderBarras: $esconderBarras, ')
+          ..write('volumeMaximo: $volumeMaximo, ')
+          ..write('travarNoApp: $travarNoApp, ')
+          ..write('atalhoDaTrava: $atalhoDaTrava, ')
+          ..write('galeriaLiberada: $galeriaLiberada, ')
+          ..write('lingua: $lingua')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, esconderBarras);
+  int get hashCode => Object.hash(
+    id,
+    esconderBarras,
+    volumeMaximo,
+    travarNoApp,
+    atalhoDaTrava,
+    galeriaLiberada,
+    lingua,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AjustesDoAparelhoData &&
           other.id == this.id &&
-          other.esconderBarras == this.esconderBarras);
+          other.esconderBarras == this.esconderBarras &&
+          other.volumeMaximo == this.volumeMaximo &&
+          other.travarNoApp == this.travarNoApp &&
+          other.atalhoDaTrava == this.atalhoDaTrava &&
+          other.galeriaLiberada == this.galeriaLiberada &&
+          other.lingua == this.lingua);
 }
 
 class AjustesDoAparelhoCompanion
     extends UpdateCompanion<AjustesDoAparelhoData> {
   final Value<String> id;
   final Value<bool> esconderBarras;
+  final Value<int?> volumeMaximo;
+  final Value<bool> travarNoApp;
+  final Value<bool> atalhoDaTrava;
+  final Value<bool> galeriaLiberada;
+  final Value<String?> lingua;
   final Value<int> rowid;
   const AjustesDoAparelhoCompanion({
     this.id = const Value.absent(),
     this.esconderBarras = const Value.absent(),
+    this.volumeMaximo = const Value.absent(),
+    this.travarNoApp = const Value.absent(),
+    this.atalhoDaTrava = const Value.absent(),
+    this.galeriaLiberada = const Value.absent(),
+    this.lingua = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AjustesDoAparelhoCompanion.insert({
     required String id,
     this.esconderBarras = const Value.absent(),
+    this.volumeMaximo = const Value.absent(),
+    this.travarNoApp = const Value.absent(),
+    this.atalhoDaTrava = const Value.absent(),
+    this.galeriaLiberada = const Value.absent(),
+    this.lingua = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<AjustesDoAparelhoData> custom({
     Expression<String>? id,
     Expression<bool>? esconderBarras,
+    Expression<int>? volumeMaximo,
+    Expression<bool>? travarNoApp,
+    Expression<bool>? atalhoDaTrava,
+    Expression<bool>? galeriaLiberada,
+    Expression<String>? lingua,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (esconderBarras != null) 'esconder_barras': esconderBarras,
+      if (volumeMaximo != null) 'volume_maximo': volumeMaximo,
+      if (travarNoApp != null) 'travar_no_app': travarNoApp,
+      if (atalhoDaTrava != null) 'atalho_da_trava': atalhoDaTrava,
+      if (galeriaLiberada != null) 'galeria_liberada': galeriaLiberada,
+      if (lingua != null) 'lingua': lingua,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7939,11 +8827,21 @@ class AjustesDoAparelhoCompanion
   AjustesDoAparelhoCompanion copyWith({
     Value<String>? id,
     Value<bool>? esconderBarras,
+    Value<int?>? volumeMaximo,
+    Value<bool>? travarNoApp,
+    Value<bool>? atalhoDaTrava,
+    Value<bool>? galeriaLiberada,
+    Value<String?>? lingua,
     Value<int>? rowid,
   }) {
     return AjustesDoAparelhoCompanion(
       id: id ?? this.id,
       esconderBarras: esconderBarras ?? this.esconderBarras,
+      volumeMaximo: volumeMaximo ?? this.volumeMaximo,
+      travarNoApp: travarNoApp ?? this.travarNoApp,
+      atalhoDaTrava: atalhoDaTrava ?? this.atalhoDaTrava,
+      galeriaLiberada: galeriaLiberada ?? this.galeriaLiberada,
+      lingua: lingua ?? this.lingua,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7957,6 +8855,21 @@ class AjustesDoAparelhoCompanion
     if (esconderBarras.present) {
       map['esconder_barras'] = Variable<bool>(esconderBarras.value);
     }
+    if (volumeMaximo.present) {
+      map['volume_maximo'] = Variable<int>(volumeMaximo.value);
+    }
+    if (travarNoApp.present) {
+      map['travar_no_app'] = Variable<bool>(travarNoApp.value);
+    }
+    if (atalhoDaTrava.present) {
+      map['atalho_da_trava'] = Variable<bool>(atalhoDaTrava.value);
+    }
+    if (galeriaLiberada.present) {
+      map['galeria_liberada'] = Variable<bool>(galeriaLiberada.value);
+    }
+    if (lingua.present) {
+      map['lingua'] = Variable<String>(lingua.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7968,6 +8881,778 @@ class AjustesDoAparelhoCompanion
     return (StringBuffer('AjustesDoAparelhoCompanion(')
           ..write('id: $id, ')
           ..write('esconderBarras: $esconderBarras, ')
+          ..write('volumeMaximo: $volumeMaximo, ')
+          ..write('travarNoApp: $travarNoApp, ')
+          ..write('atalhoDaTrava: $atalhoDaTrava, ')
+          ..write('galeriaLiberada: $galeriaLiberada, ')
+          ..write('lingua: $lingua, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AppsLiberadosTable extends AppsLiberados
+    with TableInfo<$AppsLiberadosTable, AppLiberado> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppsLiberadosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _perfilIdMeta = const VerificationMeta(
+    'perfilId',
+  );
+  @override
+  late final GeneratedColumn<String> perfilId = GeneratedColumn<String>(
+    'perfil_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES perfis_de_crianca (id)',
+    ),
+  );
+  static const VerificationMeta _pacoteMeta = const VerificationMeta('pacote');
+  @override
+  late final GeneratedColumn<String> pacote = GeneratedColumn<String>(
+    'pacote',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _liberadoEmMeta = const VerificationMeta(
+    'liberadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> liberadoEm = GeneratedColumn<DateTime>(
+    'liberado_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [perfilId, pacote, liberadoEm];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'apps_liberados';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppLiberado> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('perfil_id')) {
+      context.handle(
+        _perfilIdMeta,
+        perfilId.isAcceptableOrUnknown(data['perfil_id']!, _perfilIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_perfilIdMeta);
+    }
+    if (data.containsKey('pacote')) {
+      context.handle(
+        _pacoteMeta,
+        pacote.isAcceptableOrUnknown(data['pacote']!, _pacoteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pacoteMeta);
+    }
+    if (data.containsKey('liberado_em')) {
+      context.handle(
+        _liberadoEmMeta,
+        liberadoEm.isAcceptableOrUnknown(data['liberado_em']!, _liberadoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_liberadoEmMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {perfilId, pacote};
+  @override
+  AppLiberado map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppLiberado(
+      perfilId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}perfil_id'],
+      )!,
+      pacote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pacote'],
+      )!,
+      liberadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}liberado_em'],
+      )!,
+    );
+  }
+
+  @override
+  $AppsLiberadosTable createAlias(String alias) {
+    return $AppsLiberadosTable(attachedDatabase, alias);
+  }
+}
+
+class AppLiberado extends DataClass implements Insertable<AppLiberado> {
+  final String perfilId;
+  final String pacote;
+  final DateTime liberadoEm;
+  const AppLiberado({
+    required this.perfilId,
+    required this.pacote,
+    required this.liberadoEm,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['perfil_id'] = Variable<String>(perfilId);
+    map['pacote'] = Variable<String>(pacote);
+    map['liberado_em'] = Variable<DateTime>(liberadoEm);
+    return map;
+  }
+
+  AppsLiberadosCompanion toCompanion(bool nullToAbsent) {
+    return AppsLiberadosCompanion(
+      perfilId: Value(perfilId),
+      pacote: Value(pacote),
+      liberadoEm: Value(liberadoEm),
+    );
+  }
+
+  factory AppLiberado.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppLiberado(
+      perfilId: serializer.fromJson<String>(json['perfilId']),
+      pacote: serializer.fromJson<String>(json['pacote']),
+      liberadoEm: serializer.fromJson<DateTime>(json['liberadoEm']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'perfilId': serializer.toJson<String>(perfilId),
+      'pacote': serializer.toJson<String>(pacote),
+      'liberadoEm': serializer.toJson<DateTime>(liberadoEm),
+    };
+  }
+
+  AppLiberado copyWith({
+    String? perfilId,
+    String? pacote,
+    DateTime? liberadoEm,
+  }) => AppLiberado(
+    perfilId: perfilId ?? this.perfilId,
+    pacote: pacote ?? this.pacote,
+    liberadoEm: liberadoEm ?? this.liberadoEm,
+  );
+  AppLiberado copyWithCompanion(AppsLiberadosCompanion data) {
+    return AppLiberado(
+      perfilId: data.perfilId.present ? data.perfilId.value : this.perfilId,
+      pacote: data.pacote.present ? data.pacote.value : this.pacote,
+      liberadoEm: data.liberadoEm.present
+          ? data.liberadoEm.value
+          : this.liberadoEm,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppLiberado(')
+          ..write('perfilId: $perfilId, ')
+          ..write('pacote: $pacote, ')
+          ..write('liberadoEm: $liberadoEm')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(perfilId, pacote, liberadoEm);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppLiberado &&
+          other.perfilId == this.perfilId &&
+          other.pacote == this.pacote &&
+          other.liberadoEm == this.liberadoEm);
+}
+
+class AppsLiberadosCompanion extends UpdateCompanion<AppLiberado> {
+  final Value<String> perfilId;
+  final Value<String> pacote;
+  final Value<DateTime> liberadoEm;
+  final Value<int> rowid;
+  const AppsLiberadosCompanion({
+    this.perfilId = const Value.absent(),
+    this.pacote = const Value.absent(),
+    this.liberadoEm = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppsLiberadosCompanion.insert({
+    required String perfilId,
+    required String pacote,
+    required DateTime liberadoEm,
+    this.rowid = const Value.absent(),
+  }) : perfilId = Value(perfilId),
+       pacote = Value(pacote),
+       liberadoEm = Value(liberadoEm);
+  static Insertable<AppLiberado> custom({
+    Expression<String>? perfilId,
+    Expression<String>? pacote,
+    Expression<DateTime>? liberadoEm,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (perfilId != null) 'perfil_id': perfilId,
+      if (pacote != null) 'pacote': pacote,
+      if (liberadoEm != null) 'liberado_em': liberadoEm,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppsLiberadosCompanion copyWith({
+    Value<String>? perfilId,
+    Value<String>? pacote,
+    Value<DateTime>? liberadoEm,
+    Value<int>? rowid,
+  }) {
+    return AppsLiberadosCompanion(
+      perfilId: perfilId ?? this.perfilId,
+      pacote: pacote ?? this.pacote,
+      liberadoEm: liberadoEm ?? this.liberadoEm,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (perfilId.present) {
+      map['perfil_id'] = Variable<String>(perfilId.value);
+    }
+    if (pacote.present) {
+      map['pacote'] = Variable<String>(pacote.value);
+    }
+    if (liberadoEm.present) {
+      map['liberado_em'] = Variable<DateTime>(liberadoEm.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppsLiberadosCompanion(')
+          ..write('perfilId: $perfilId, ')
+          ..write('pacote: $pacote, ')
+          ..write('liberadoEm: $liberadoEm, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FundosDosPerfisTable extends FundosDosPerfis
+    with TableInfo<$FundosDosPerfisTable, FundoDoPerfil> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FundosDosPerfisTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _atualizadoEmMeta = const VerificationMeta(
+    'atualizadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> atualizadoEm = GeneratedColumn<DateTime>(
+    'atualizado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletadoEmMeta = const VerificationMeta(
+    'deletadoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletadoEm = GeneratedColumn<DateTime>(
+    'deletado_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _perfilIdMeta = const VerificationMeta(
+    'perfilId',
+  );
+  @override
+  late final GeneratedColumn<String> perfilId = GeneratedColumn<String>(
+    'perfil_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES perfis_de_crianca (id)',
+    ),
+  );
+  static const VerificationMeta _temaMeta = const VerificationMeta('tema');
+  @override
+  late final GeneratedColumn<String> tema = GeneratedColumn<String>(
+    'tema',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fotoMeta = const VerificationMeta('foto');
+  @override
+  late final GeneratedColumn<String> foto = GeneratedColumn<String>(
+    'foto',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _usaFotoMeta = const VerificationMeta(
+    'usaFoto',
+  );
+  @override
+  late final GeneratedColumn<bool> usaFoto = GeneratedColumn<bool>(
+    'usa_foto',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("usa_foto" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _escolhidoEmMeta = const VerificationMeta(
+    'escolhidoEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> escolhidoEm = GeneratedColumn<DateTime>(
+    'escolhido_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    atualizadoEm,
+    deletadoEm,
+    perfilId,
+    tema,
+    foto,
+    usaFoto,
+    escolhidoEm,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fundos_dos_perfis';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FundoDoPerfil> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('atualizado_em')) {
+      context.handle(
+        _atualizadoEmMeta,
+        atualizadoEm.isAcceptableOrUnknown(
+          data['atualizado_em']!,
+          _atualizadoEmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deletado_em')) {
+      context.handle(
+        _deletadoEmMeta,
+        deletadoEm.isAcceptableOrUnknown(data['deletado_em']!, _deletadoEmMeta),
+      );
+    }
+    if (data.containsKey('perfil_id')) {
+      context.handle(
+        _perfilIdMeta,
+        perfilId.isAcceptableOrUnknown(data['perfil_id']!, _perfilIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_perfilIdMeta);
+    }
+    if (data.containsKey('tema')) {
+      context.handle(
+        _temaMeta,
+        tema.isAcceptableOrUnknown(data['tema']!, _temaMeta),
+      );
+    }
+    if (data.containsKey('foto')) {
+      context.handle(
+        _fotoMeta,
+        foto.isAcceptableOrUnknown(data['foto']!, _fotoMeta),
+      );
+    }
+    if (data.containsKey('usa_foto')) {
+      context.handle(
+        _usaFotoMeta,
+        usaFoto.isAcceptableOrUnknown(data['usa_foto']!, _usaFotoMeta),
+      );
+    }
+    if (data.containsKey('escolhido_em')) {
+      context.handle(
+        _escolhidoEmMeta,
+        escolhidoEm.isAcceptableOrUnknown(
+          data['escolhido_em']!,
+          _escolhidoEmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_escolhidoEmMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {perfilId};
+  @override
+  FundoDoPerfil map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FundoDoPerfil(
+      atualizadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}atualizado_em'],
+      ),
+      deletadoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deletado_em'],
+      ),
+      perfilId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}perfil_id'],
+      )!,
+      tema: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tema'],
+      ),
+      foto: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}foto'],
+      ),
+      usaFoto: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}usa_foto'],
+      )!,
+      escolhidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}escolhido_em'],
+      )!,
+    );
+  }
+
+  @override
+  $FundosDosPerfisTable createAlias(String alias) {
+    return $FundosDosPerfisTable(attachedDatabase, alias);
+  }
+}
+
+class FundoDoPerfil extends DataClass implements Insertable<FundoDoPerfil> {
+  final DateTime? atualizadoEm;
+  final DateTime? deletadoEm;
+  final String perfilId;
+
+  /// O id do tema escolhido. Nulo, o cenário de sempre.
+  final String? tema;
+
+  /// O nome do arquivo da foto da galeria, na pasta dos fundos
+  /// (`FotosDeFundo`). Nulo, nenhuma foto guardada.
+  ///
+  /// Só o nome, nunca o caminho inteiro: no iOS a pasta do app muda de
+  /// lugar a cada atualização, e um caminho gravado apontaria para o nada.
+  ///
+  /// Fica guardada mesmo quando a criança volta para um tema: a foto passa
+  /// pelo PIN dos pais, e sem isto trocar de ideia uma vez custaria chamar
+  /// um adulto de novo.
+  final String? foto;
+
+  /// A foto é o fundo em uso. Desligado, vale o [tema].
+  final bool usaFoto;
+  final DateTime escolhidoEm;
+  const FundoDoPerfil({
+    this.atualizadoEm,
+    this.deletadoEm,
+    required this.perfilId,
+    this.tema,
+    this.foto,
+    required this.usaFoto,
+    required this.escolhidoEm,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (!nullToAbsent || atualizadoEm != null) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm);
+    }
+    if (!nullToAbsent || deletadoEm != null) {
+      map['deletado_em'] = Variable<DateTime>(deletadoEm);
+    }
+    map['perfil_id'] = Variable<String>(perfilId);
+    if (!nullToAbsent || tema != null) {
+      map['tema'] = Variable<String>(tema);
+    }
+    if (!nullToAbsent || foto != null) {
+      map['foto'] = Variable<String>(foto);
+    }
+    map['usa_foto'] = Variable<bool>(usaFoto);
+    map['escolhido_em'] = Variable<DateTime>(escolhidoEm);
+    return map;
+  }
+
+  FundosDosPerfisCompanion toCompanion(bool nullToAbsent) {
+    return FundosDosPerfisCompanion(
+      atualizadoEm: atualizadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(atualizadoEm),
+      deletadoEm: deletadoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletadoEm),
+      perfilId: Value(perfilId),
+      tema: tema == null && nullToAbsent ? const Value.absent() : Value(tema),
+      foto: foto == null && nullToAbsent ? const Value.absent() : Value(foto),
+      usaFoto: Value(usaFoto),
+      escolhidoEm: Value(escolhidoEm),
+    );
+  }
+
+  factory FundoDoPerfil.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FundoDoPerfil(
+      atualizadoEm: serializer.fromJson<DateTime?>(json['atualizadoEm']),
+      deletadoEm: serializer.fromJson<DateTime?>(json['deletadoEm']),
+      perfilId: serializer.fromJson<String>(json['perfilId']),
+      tema: serializer.fromJson<String?>(json['tema']),
+      foto: serializer.fromJson<String?>(json['foto']),
+      usaFoto: serializer.fromJson<bool>(json['usaFoto']),
+      escolhidoEm: serializer.fromJson<DateTime>(json['escolhidoEm']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'atualizadoEm': serializer.toJson<DateTime?>(atualizadoEm),
+      'deletadoEm': serializer.toJson<DateTime?>(deletadoEm),
+      'perfilId': serializer.toJson<String>(perfilId),
+      'tema': serializer.toJson<String?>(tema),
+      'foto': serializer.toJson<String?>(foto),
+      'usaFoto': serializer.toJson<bool>(usaFoto),
+      'escolhidoEm': serializer.toJson<DateTime>(escolhidoEm),
+    };
+  }
+
+  FundoDoPerfil copyWith({
+    Value<DateTime?> atualizadoEm = const Value.absent(),
+    Value<DateTime?> deletadoEm = const Value.absent(),
+    String? perfilId,
+    Value<String?> tema = const Value.absent(),
+    Value<String?> foto = const Value.absent(),
+    bool? usaFoto,
+    DateTime? escolhidoEm,
+  }) => FundoDoPerfil(
+    atualizadoEm: atualizadoEm.present ? atualizadoEm.value : this.atualizadoEm,
+    deletadoEm: deletadoEm.present ? deletadoEm.value : this.deletadoEm,
+    perfilId: perfilId ?? this.perfilId,
+    tema: tema.present ? tema.value : this.tema,
+    foto: foto.present ? foto.value : this.foto,
+    usaFoto: usaFoto ?? this.usaFoto,
+    escolhidoEm: escolhidoEm ?? this.escolhidoEm,
+  );
+  FundoDoPerfil copyWithCompanion(FundosDosPerfisCompanion data) {
+    return FundoDoPerfil(
+      atualizadoEm: data.atualizadoEm.present
+          ? data.atualizadoEm.value
+          : this.atualizadoEm,
+      deletadoEm: data.deletadoEm.present
+          ? data.deletadoEm.value
+          : this.deletadoEm,
+      perfilId: data.perfilId.present ? data.perfilId.value : this.perfilId,
+      tema: data.tema.present ? data.tema.value : this.tema,
+      foto: data.foto.present ? data.foto.value : this.foto,
+      usaFoto: data.usaFoto.present ? data.usaFoto.value : this.usaFoto,
+      escolhidoEm: data.escolhidoEm.present
+          ? data.escolhidoEm.value
+          : this.escolhidoEm,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FundoDoPerfil(')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('deletadoEm: $deletadoEm, ')
+          ..write('perfilId: $perfilId, ')
+          ..write('tema: $tema, ')
+          ..write('foto: $foto, ')
+          ..write('usaFoto: $usaFoto, ')
+          ..write('escolhidoEm: $escolhidoEm')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    atualizadoEm,
+    deletadoEm,
+    perfilId,
+    tema,
+    foto,
+    usaFoto,
+    escolhidoEm,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FundoDoPerfil &&
+          other.atualizadoEm == this.atualizadoEm &&
+          other.deletadoEm == this.deletadoEm &&
+          other.perfilId == this.perfilId &&
+          other.tema == this.tema &&
+          other.foto == this.foto &&
+          other.usaFoto == this.usaFoto &&
+          other.escolhidoEm == this.escolhidoEm);
+}
+
+class FundosDosPerfisCompanion extends UpdateCompanion<FundoDoPerfil> {
+  final Value<DateTime?> atualizadoEm;
+  final Value<DateTime?> deletadoEm;
+  final Value<String> perfilId;
+  final Value<String?> tema;
+  final Value<String?> foto;
+  final Value<bool> usaFoto;
+  final Value<DateTime> escolhidoEm;
+  final Value<int> rowid;
+  const FundosDosPerfisCompanion({
+    this.atualizadoEm = const Value.absent(),
+    this.deletadoEm = const Value.absent(),
+    this.perfilId = const Value.absent(),
+    this.tema = const Value.absent(),
+    this.foto = const Value.absent(),
+    this.usaFoto = const Value.absent(),
+    this.escolhidoEm = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FundosDosPerfisCompanion.insert({
+    this.atualizadoEm = const Value.absent(),
+    this.deletadoEm = const Value.absent(),
+    required String perfilId,
+    this.tema = const Value.absent(),
+    this.foto = const Value.absent(),
+    this.usaFoto = const Value.absent(),
+    required DateTime escolhidoEm,
+    this.rowid = const Value.absent(),
+  }) : perfilId = Value(perfilId),
+       escolhidoEm = Value(escolhidoEm);
+  static Insertable<FundoDoPerfil> custom({
+    Expression<DateTime>? atualizadoEm,
+    Expression<DateTime>? deletadoEm,
+    Expression<String>? perfilId,
+    Expression<String>? tema,
+    Expression<String>? foto,
+    Expression<bool>? usaFoto,
+    Expression<DateTime>? escolhidoEm,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
+      if (deletadoEm != null) 'deletado_em': deletadoEm,
+      if (perfilId != null) 'perfil_id': perfilId,
+      if (tema != null) 'tema': tema,
+      if (foto != null) 'foto': foto,
+      if (usaFoto != null) 'usa_foto': usaFoto,
+      if (escolhidoEm != null) 'escolhido_em': escolhidoEm,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FundosDosPerfisCompanion copyWith({
+    Value<DateTime?>? atualizadoEm,
+    Value<DateTime?>? deletadoEm,
+    Value<String>? perfilId,
+    Value<String?>? tema,
+    Value<String?>? foto,
+    Value<bool>? usaFoto,
+    Value<DateTime>? escolhidoEm,
+    Value<int>? rowid,
+  }) {
+    return FundosDosPerfisCompanion(
+      atualizadoEm: atualizadoEm ?? this.atualizadoEm,
+      deletadoEm: deletadoEm ?? this.deletadoEm,
+      perfilId: perfilId ?? this.perfilId,
+      tema: tema ?? this.tema,
+      foto: foto ?? this.foto,
+      usaFoto: usaFoto ?? this.usaFoto,
+      escolhidoEm: escolhidoEm ?? this.escolhidoEm,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (atualizadoEm.present) {
+      map['atualizado_em'] = Variable<DateTime>(atualizadoEm.value);
+    }
+    if (deletadoEm.present) {
+      map['deletado_em'] = Variable<DateTime>(deletadoEm.value);
+    }
+    if (perfilId.present) {
+      map['perfil_id'] = Variable<String>(perfilId.value);
+    }
+    if (tema.present) {
+      map['tema'] = Variable<String>(tema.value);
+    }
+    if (foto.present) {
+      map['foto'] = Variable<String>(foto.value);
+    }
+    if (usaFoto.present) {
+      map['usa_foto'] = Variable<bool>(usaFoto.value);
+    }
+    if (escolhidoEm.present) {
+      map['escolhido_em'] = Variable<DateTime>(escolhidoEm.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FundosDosPerfisCompanion(')
+          ..write('atualizadoEm: $atualizadoEm, ')
+          ..write('deletadoEm: $deletadoEm, ')
+          ..write('perfilId: $perfilId, ')
+          ..write('tema: $tema, ')
+          ..write('foto: $foto, ')
+          ..write('usaFoto: $usaFoto, ')
+          ..write('escolhidoEm: $escolhidoEm, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7997,6 +9682,7 @@ abstract class _$Banco extends GeneratedDatabase {
   late final $EventosDeReproducaoTable eventosDeReproducao =
       $EventosDeReproducaoTable(this);
   late final $ExtrasDeTempoTable extrasDeTempo = $ExtrasDeTempoTable(this);
+  late final $UsosDeAppsTable usosDeApps = $UsosDeAppsTable(this);
   late final $RegistrosDeSyncTable registrosDeSync = $RegistrosDeSyncTable(
     this,
   );
@@ -8007,9 +9693,17 @@ abstract class _$Banco extends GeneratedDatabase {
   );
   late final $AjustesDoAparelhoTable ajustesDoAparelho =
       $AjustesDoAparelhoTable(this);
+  late final $AppsLiberadosTable appsLiberados = $AppsLiberadosTable(this);
+  late final $FundosDosPerfisTable fundosDosPerfis = $FundosDosPerfisTable(
+    this,
+  );
   late final Index idxEventosPerfilInicio = Index(
     'idx_eventos_perfil_inicio',
     'CREATE INDEX idx_eventos_perfil_inicio ON eventos_de_reproducao (perfil_id, iniciado_em)',
+  );
+  late final Index idxUsosDeAppsPerfilInicio = Index(
+    'idx_usos_de_apps_perfil_inicio',
+    'CREATE INDEX idx_usos_de_apps_perfil_inicio ON usos_de_apps (perfil_id, iniciado_em)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -8029,11 +9723,15 @@ abstract class _$Banco extends GeneratedDatabase {
     regrasDeTempo,
     eventosDeReproducao,
     extrasDeTempo,
+    usosDeApps,
     registrosDeSync,
     configuracaoLocal,
     tentativasDoPin,
     ajustesDoAparelho,
+    appsLiberados,
+    fundosDosPerfis,
     idxEventosPerfilInicio,
+    idxUsosDeAppsPerfilInicio,
   ];
 }
 
@@ -9232,6 +10930,62 @@ final class $$PerfisDeCriancaTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$UsosDeAppsTable, List<UsoDeApp>>
+  _usosDeAppsRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.usosDeApps,
+    aliasName: 'perfis_de_crianca__id__usos_de_apps__perfil_id',
+  );
+
+  $$UsosDeAppsTableProcessedTableManager get usosDeAppsRefs {
+    final manager = $$UsosDeAppsTableTableManager(
+      $_db,
+      $_db.usosDeApps,
+    ).filter((f) => f.perfilId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_usosDeAppsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AppsLiberadosTable, List<AppLiberado>>
+  _appsLiberadosRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.appsLiberados,
+    aliasName: 'perfis_de_crianca__id__apps_liberados__perfil_id',
+  );
+
+  $$AppsLiberadosTableProcessedTableManager get appsLiberadosRefs {
+    final manager = $$AppsLiberadosTableTableManager(
+      $_db,
+      $_db.appsLiberados,
+    ).filter((f) => f.perfilId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_appsLiberadosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$FundosDosPerfisTable, List<FundoDoPerfil>>
+  _fundosDosPerfisRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.fundosDosPerfis,
+    aliasName: 'perfis_de_crianca__id__fundos_dos_perfis__perfil_id',
+  );
+
+  $$FundosDosPerfisTableProcessedTableManager get fundosDosPerfisRefs {
+    final manager = $$FundosDosPerfisTableTableManager(
+      $_db,
+      $_db.fundosDosPerfis,
+    ).filter((f) => f.perfilId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _fundosDosPerfisRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PerfisDeCriancaTableFilterComposer
@@ -9392,6 +11146,81 @@ class $$PerfisDeCriancaTableFilterComposer
           }) => $$ExtrasDeTempoTableFilterComposer(
             $db: $db,
             $table: $db.extrasDeTempo,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> usosDeAppsRefs(
+    Expression<bool> Function($$UsosDeAppsTableFilterComposer f) f,
+  ) {
+    final $$UsosDeAppsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.usosDeApps,
+      getReferencedColumn: (t) => t.perfilId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsosDeAppsTableFilterComposer(
+            $db: $db,
+            $table: $db.usosDeApps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> appsLiberadosRefs(
+    Expression<bool> Function($$AppsLiberadosTableFilterComposer f) f,
+  ) {
+    final $$AppsLiberadosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.appsLiberados,
+      getReferencedColumn: (t) => t.perfilId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppsLiberadosTableFilterComposer(
+            $db: $db,
+            $table: $db.appsLiberados,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> fundosDosPerfisRefs(
+    Expression<bool> Function($$FundosDosPerfisTableFilterComposer f) f,
+  ) {
+    final $$FundosDosPerfisTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.fundosDosPerfis,
+      getReferencedColumn: (t) => t.perfilId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FundosDosPerfisTableFilterComposer(
+            $db: $db,
+            $table: $db.fundosDosPerfis,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9627,6 +11456,81 @@ class $$PerfisDeCriancaTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> usosDeAppsRefs<T extends Object>(
+    Expression<T> Function($$UsosDeAppsTableAnnotationComposer a) f,
+  ) {
+    final $$UsosDeAppsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.usosDeApps,
+      getReferencedColumn: (t) => t.perfilId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsosDeAppsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.usosDeApps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> appsLiberadosRefs<T extends Object>(
+    Expression<T> Function($$AppsLiberadosTableAnnotationComposer a) f,
+  ) {
+    final $$AppsLiberadosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.appsLiberados,
+      getReferencedColumn: (t) => t.perfilId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AppsLiberadosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.appsLiberados,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> fundosDosPerfisRefs<T extends Object>(
+    Expression<T> Function($$FundosDosPerfisTableAnnotationComposer a) f,
+  ) {
+    final $$FundosDosPerfisTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.fundosDosPerfis,
+      getReferencedColumn: (t) => t.perfilId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FundosDosPerfisTableAnnotationComposer(
+            $db: $db,
+            $table: $db.fundosDosPerfis,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PerfisDeCriancaTableTableManager
@@ -9648,6 +11552,9 @@ class $$PerfisDeCriancaTableTableManager
             bool regrasDeTempoRefs,
             bool eventosDeReproducaoRefs,
             bool extrasDeTempoRefs,
+            bool usosDeAppsRefs,
+            bool appsLiberadosRefs,
+            bool fundosDosPerfisRefs,
           })
         > {
   $$PerfisDeCriancaTableTableManager(_$Banco db, $PerfisDeCriancaTable table)
@@ -9720,6 +11627,9 @@ class $$PerfisDeCriancaTableTableManager
                 regrasDeTempoRefs = false,
                 eventosDeReproducaoRefs = false,
                 extrasDeTempoRefs = false,
+                usosDeAppsRefs = false,
+                appsLiberadosRefs = false,
+                fundosDosPerfisRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -9728,6 +11638,9 @@ class $$PerfisDeCriancaTableTableManager
                     if (regrasDeTempoRefs) db.regrasDeTempo,
                     if (eventosDeReproducaoRefs) db.eventosDeReproducao,
                     if (extrasDeTempoRefs) db.extrasDeTempo,
+                    if (usosDeAppsRefs) db.usosDeApps,
+                    if (appsLiberadosRefs) db.appsLiberados,
+                    if (fundosDosPerfisRefs) db.fundosDosPerfis,
                   ],
                   addJoins:
                       <
@@ -9845,6 +11758,69 @@ class $$PerfisDeCriancaTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (usosDeAppsRefs)
+                        await $_getPrefetchedData<
+                          PerfilDeCrianca,
+                          $PerfisDeCriancaTable,
+                          UsoDeApp
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PerfisDeCriancaTableReferences
+                              ._usosDeAppsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PerfisDeCriancaTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).usosDeAppsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.perfilId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (appsLiberadosRefs)
+                        await $_getPrefetchedData<
+                          PerfilDeCrianca,
+                          $PerfisDeCriancaTable,
+                          AppLiberado
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PerfisDeCriancaTableReferences
+                              ._appsLiberadosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PerfisDeCriancaTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).appsLiberadosRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.perfilId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (fundosDosPerfisRefs)
+                        await $_getPrefetchedData<
+                          PerfilDeCrianca,
+                          $PerfisDeCriancaTable,
+                          FundoDoPerfil
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PerfisDeCriancaTableReferences
+                              ._fundosDosPerfisRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PerfisDeCriancaTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).fundosDosPerfisRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.perfilId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9871,6 +11847,9 @@ typedef $$PerfisDeCriancaTableProcessedTableManager =
         bool regrasDeTempoRefs,
         bool eventosDeReproducaoRefs,
         bool extrasDeTempoRefs,
+        bool usosDeAppsRefs,
+        bool appsLiberadosRefs,
+        bool fundosDosPerfisRefs,
       })
     >;
 typedef $$FontesTableCreateCompanionBuilder = FontesCompanion Function({
@@ -11423,6 +13402,7 @@ typedef $$VideosDaFamiliaTableCreateCompanionBuilder =
       required String videoId,
       required EstadoDoVideo estado,
       Value<String?> origemFonteId,
+      Value<bool> liberadoSozinho,
       Value<DateTime?> aprovadoEm,
       required DateTime criadoEm,
       Value<int> rowid,
@@ -11436,6 +13416,7 @@ typedef $$VideosDaFamiliaTableUpdateCompanionBuilder =
       Value<String> videoId,
       Value<EstadoDoVideo> estado,
       Value<String?> origemFonteId,
+      Value<bool> liberadoSozinho,
       Value<DateTime?> aprovadoEm,
       Value<DateTime> criadoEm,
       Value<int> rowid,
@@ -11529,6 +13510,11 @@ class $$VideosDaFamiliaTableFilterComposer
   get estado => $composableBuilder(
     column: $table.estado,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<bool> get liberadoSozinho => $composableBuilder(
+    column: $table.liberadoSozinho,
+    builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<DateTime> get aprovadoEm => $composableBuilder(
@@ -11640,6 +13626,11 @@ class $$VideosDaFamiliaTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get liberadoSozinho => $composableBuilder(
+    column: $table.liberadoSozinho,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get aprovadoEm => $composableBuilder(
     column: $table.aprovadoEm,
     builder: (column) => ColumnOrderings(column),
@@ -11744,6 +13735,11 @@ class $$VideosDaFamiliaTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<EstadoDoVideo, String> get estado =>
       $composableBuilder(column: $table.estado, builder: (column) => column);
+
+  GeneratedColumn<bool> get liberadoSozinho => $composableBuilder(
+    column: $table.liberadoSozinho,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get aprovadoEm => $composableBuilder(
     column: $table.aprovadoEm,
@@ -11862,6 +13858,7 @@ class $$VideosDaFamiliaTableTableManager
                 Value<String> videoId = const Value.absent(),
                 Value<EstadoDoVideo> estado = const Value.absent(),
                 Value<String?> origemFonteId = const Value.absent(),
+                Value<bool> liberadoSozinho = const Value.absent(),
                 Value<DateTime?> aprovadoEm = const Value.absent(),
                 Value<DateTime> criadoEm = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -11873,6 +13870,7 @@ class $$VideosDaFamiliaTableTableManager
                 videoId: videoId,
                 estado: estado,
                 origemFonteId: origemFonteId,
+                liberadoSozinho: liberadoSozinho,
                 aprovadoEm: aprovadoEm,
                 criadoEm: criadoEm,
                 rowid: rowid,
@@ -11886,6 +13884,7 @@ class $$VideosDaFamiliaTableTableManager
                 required String videoId,
                 required EstadoDoVideo estado,
                 Value<String?> origemFonteId = const Value.absent(),
+                Value<bool> liberadoSozinho = const Value.absent(),
                 Value<DateTime?> aprovadoEm = const Value.absent(),
                 required DateTime criadoEm,
                 Value<int> rowid = const Value.absent(),
@@ -11897,6 +13896,7 @@ class $$VideosDaFamiliaTableTableManager
                 videoId: videoId,
                 estado: estado,
                 origemFonteId: origemFonteId,
+                liberadoSozinho: liberadoSozinho,
                 aprovadoEm: aprovadoEm,
                 criadoEm: criadoEm,
                 rowid: rowid,
@@ -12404,6 +14404,9 @@ typedef $$ColecoesTableCreateCompanionBuilder = ColecoesCompanion Function({
   required String nome,
   Value<String?> icone,
   Value<int> ordem,
+  Value<int?> rodizioPorVez,
+  Value<int> rodizioDia,
+  Value<DateTime?> rodizioDesde,
   Value<int> rowid,
 });
 typedef $$ColecoesTableUpdateCompanionBuilder = ColecoesCompanion Function({
@@ -12414,6 +14417,9 @@ typedef $$ColecoesTableUpdateCompanionBuilder = ColecoesCompanion Function({
   Value<String> nome,
   Value<String?> icone,
   Value<int> ordem,
+  Value<int?> rodizioPorVez,
+  Value<int> rodizioDia,
+  Value<DateTime?> rodizioDesde,
   Value<int> rowid,
 });
 
@@ -12512,6 +14518,21 @@ class $$ColecoesTableFilterComposer extends Composer<_$Banco, $ColecoesTable> {
 
   ColumnFilters<int> get ordem => $composableBuilder(
     column: $table.ordem,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rodizioPorVez => $composableBuilder(
+    column: $table.rodizioPorVez,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rodizioDia => $composableBuilder(
+    column: $table.rodizioDia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get rodizioDesde => $composableBuilder(
+    column: $table.rodizioDesde,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12628,6 +14649,21 @@ class $$ColecoesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get rodizioPorVez => $composableBuilder(
+    column: $table.rodizioPorVez,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rodizioDia => $composableBuilder(
+    column: $table.rodizioDia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get rodizioDesde => $composableBuilder(
+    column: $table.rodizioDesde,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FamiliasTableOrderingComposer get familiaId {
     final $$FamiliasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12682,6 +14718,21 @@ class $$ColecoesTableAnnotationComposer
 
   GeneratedColumn<int> get ordem =>
       $composableBuilder(column: $table.ordem, builder: (column) => column);
+
+  GeneratedColumn<int> get rodizioPorVez => $composableBuilder(
+    column: $table.rodizioPorVez,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get rodizioDia => $composableBuilder(
+    column: $table.rodizioDia,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get rodizioDesde => $composableBuilder(
+    column: $table.rodizioDesde,
+    builder: (column) => column,
+  );
 
   $$FamiliasTableAnnotationComposer get familiaId {
     final $$FamiliasTableAnnotationComposer composer = $composerBuilder(
@@ -12796,6 +14847,9 @@ class $$ColecoesTableTableManager
                 Value<String> nome = const Value.absent(),
                 Value<String?> icone = const Value.absent(),
                 Value<int> ordem = const Value.absent(),
+                Value<int?> rodizioPorVez = const Value.absent(),
+                Value<int> rodizioDia = const Value.absent(),
+                Value<DateTime?> rodizioDesde = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ColecoesCompanion(
                 id: id,
@@ -12805,6 +14859,9 @@ class $$ColecoesTableTableManager
                 nome: nome,
                 icone: icone,
                 ordem: ordem,
+                rodizioPorVez: rodizioPorVez,
+                rodizioDia: rodizioDia,
+                rodizioDesde: rodizioDesde,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -12816,6 +14873,9 @@ class $$ColecoesTableTableManager
                 required String nome,
                 Value<String?> icone = const Value.absent(),
                 Value<int> ordem = const Value.absent(),
+                Value<int?> rodizioPorVez = const Value.absent(),
+                Value<int> rodizioDia = const Value.absent(),
+                Value<DateTime?> rodizioDesde = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ColecoesCompanion.insert(
                 id: id,
@@ -12825,6 +14885,9 @@ class $$ColecoesTableTableManager
                 nome: nome,
                 icone: icone,
                 ordem: ordem,
+                rodizioPorVez: rodizioPorVez,
+                rodizioDia: rodizioDia,
+                rodizioDesde: rodizioDesde,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -14926,6 +16989,321 @@ typedef $$ExtrasDeTempoTableProcessedTableManager =
       ExtraDeTempo,
       PrefetchHooks Function({bool perfilId})
     >;
+typedef $$UsosDeAppsTableCreateCompanionBuilder = UsosDeAppsCompanion Function({
+  required String id,
+  required String perfilId,
+  Value<String?> pacote,
+  required DateTime iniciadoEm,
+  Value<int> segundos,
+  Value<int> rowid,
+});
+typedef $$UsosDeAppsTableUpdateCompanionBuilder = UsosDeAppsCompanion Function({
+  Value<String> id,
+  Value<String> perfilId,
+  Value<String?> pacote,
+  Value<DateTime> iniciadoEm,
+  Value<int> segundos,
+  Value<int> rowid,
+});
+
+final class $$UsosDeAppsTableReferences
+    extends BaseReferences<_$Banco, $UsosDeAppsTable, UsoDeApp> {
+  $$UsosDeAppsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $PerfisDeCriancaTable _perfilIdTable(_$Banco db) => db.perfisDeCrianca
+      .createAlias('usos_de_apps__perfil_id__perfis_de_crianca__id');
+
+  $$PerfisDeCriancaTableProcessedTableManager get perfilId {
+    final $_column = $_itemColumn<String>('perfil_id')!;
+
+    final manager = $$PerfisDeCriancaTableTableManager(
+      $_db,
+      $_db.perfisDeCrianca,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_perfilIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$UsosDeAppsTableFilterComposer
+    extends Composer<_$Banco, $UsosDeAppsTable> {
+  $$UsosDeAppsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pacote => $composableBuilder(
+    column: $table.pacote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get iniciadoEm => $composableBuilder(
+    column: $table.iniciadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get segundos => $composableBuilder(
+    column: $table.segundos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PerfisDeCriancaTableFilterComposer get perfilId {
+    final $$PerfisDeCriancaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perfilId,
+      referencedTable: $db.perfisDeCrianca,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PerfisDeCriancaTableFilterComposer(
+            $db: $db,
+            $table: $db.perfisDeCrianca,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UsosDeAppsTableOrderingComposer
+    extends Composer<_$Banco, $UsosDeAppsTable> {
+  $$UsosDeAppsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pacote => $composableBuilder(
+    column: $table.pacote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get iniciadoEm => $composableBuilder(
+    column: $table.iniciadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get segundos => $composableBuilder(
+    column: $table.segundos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PerfisDeCriancaTableOrderingComposer get perfilId {
+    final $$PerfisDeCriancaTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perfilId,
+      referencedTable: $db.perfisDeCrianca,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PerfisDeCriancaTableOrderingComposer(
+            $db: $db,
+            $table: $db.perfisDeCrianca,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UsosDeAppsTableAnnotationComposer
+    extends Composer<_$Banco, $UsosDeAppsTable> {
+  $$UsosDeAppsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get pacote =>
+      $composableBuilder(column: $table.pacote, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get iniciadoEm => $composableBuilder(
+    column: $table.iniciadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get segundos =>
+      $composableBuilder(column: $table.segundos, builder: (column) => column);
+
+  $$PerfisDeCriancaTableAnnotationComposer get perfilId {
+    final $$PerfisDeCriancaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perfilId,
+      referencedTable: $db.perfisDeCrianca,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PerfisDeCriancaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.perfisDeCrianca,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$UsosDeAppsTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $UsosDeAppsTable,
+          UsoDeApp,
+          $$UsosDeAppsTableFilterComposer,
+          $$UsosDeAppsTableOrderingComposer,
+          $$UsosDeAppsTableAnnotationComposer,
+          $$UsosDeAppsTableCreateCompanionBuilder,
+          $$UsosDeAppsTableUpdateCompanionBuilder,
+          (UsoDeApp, $$UsosDeAppsTableReferences),
+          UsoDeApp,
+          PrefetchHooks Function({bool perfilId})
+        > {
+  $$UsosDeAppsTableTableManager(_$Banco db, $UsosDeAppsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UsosDeAppsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UsosDeAppsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UsosDeAppsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> perfilId = const Value.absent(),
+                Value<String?> pacote = const Value.absent(),
+                Value<DateTime> iniciadoEm = const Value.absent(),
+                Value<int> segundos = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UsosDeAppsCompanion(
+                id: id,
+                perfilId: perfilId,
+                pacote: pacote,
+                iniciadoEm: iniciadoEm,
+                segundos: segundos,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String perfilId,
+                Value<String?> pacote = const Value.absent(),
+                required DateTime iniciadoEm,
+                Value<int> segundos = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UsosDeAppsCompanion.insert(
+                id: id,
+                perfilId: perfilId,
+                pacote: pacote,
+                iniciadoEm: iniciadoEm,
+                segundos: segundos,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$UsosDeAppsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({perfilId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (perfilId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.perfilId,
+                        referencedTable: $$UsosDeAppsTableReferences
+                            ._perfilIdTable(db),
+                        referencedColumn: $$UsosDeAppsTableReferences
+                            ._perfilIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$UsosDeAppsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $UsosDeAppsTable,
+      UsoDeApp,
+      $$UsosDeAppsTableFilterComposer,
+      $$UsosDeAppsTableOrderingComposer,
+      $$UsosDeAppsTableAnnotationComposer,
+      $$UsosDeAppsTableCreateCompanionBuilder,
+      $$UsosDeAppsTableUpdateCompanionBuilder,
+      (UsoDeApp, $$UsosDeAppsTableReferences),
+      UsoDeApp,
+      PrefetchHooks Function({bool perfilId})
+    >;
 typedef $$RegistrosDeSyncTableCreateCompanionBuilder =
     RegistrosDeSyncCompanion Function({
       required String id,
@@ -15646,12 +18024,22 @@ typedef $$AjustesDoAparelhoTableCreateCompanionBuilder =
     AjustesDoAparelhoCompanion Function({
       required String id,
       Value<bool> esconderBarras,
+      Value<int?> volumeMaximo,
+      Value<bool> travarNoApp,
+      Value<bool> atalhoDaTrava,
+      Value<bool> galeriaLiberada,
+      Value<String?> lingua,
       Value<int> rowid,
     });
 typedef $$AjustesDoAparelhoTableUpdateCompanionBuilder =
     AjustesDoAparelhoCompanion Function({
       Value<String> id,
       Value<bool> esconderBarras,
+      Value<int?> volumeMaximo,
+      Value<bool> travarNoApp,
+      Value<bool> atalhoDaTrava,
+      Value<bool> galeriaLiberada,
+      Value<String?> lingua,
       Value<int> rowid,
     });
 
@@ -15671,6 +18059,31 @@ class $$AjustesDoAparelhoTableFilterComposer
 
   ColumnFilters<bool> get esconderBarras => $composableBuilder(
     column: $table.esconderBarras,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get volumeMaximo => $composableBuilder(
+    column: $table.volumeMaximo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get travarNoApp => $composableBuilder(
+    column: $table.travarNoApp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get atalhoDaTrava => $composableBuilder(
+    column: $table.atalhoDaTrava,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get galeriaLiberada => $composableBuilder(
+    column: $table.galeriaLiberada,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lingua => $composableBuilder(
+    column: $table.lingua,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -15693,6 +18106,31 @@ class $$AjustesDoAparelhoTableOrderingComposer
     column: $table.esconderBarras,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get volumeMaximo => $composableBuilder(
+    column: $table.volumeMaximo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get travarNoApp => $composableBuilder(
+    column: $table.travarNoApp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get atalhoDaTrava => $composableBuilder(
+    column: $table.atalhoDaTrava,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get galeriaLiberada => $composableBuilder(
+    column: $table.galeriaLiberada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lingua => $composableBuilder(
+    column: $table.lingua,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AjustesDoAparelhoTableAnnotationComposer
@@ -15711,6 +18149,29 @@ class $$AjustesDoAparelhoTableAnnotationComposer
     column: $table.esconderBarras,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get volumeMaximo => $composableBuilder(
+    column: $table.volumeMaximo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get travarNoApp => $composableBuilder(
+    column: $table.travarNoApp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get atalhoDaTrava => $composableBuilder(
+    column: $table.atalhoDaTrava,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get galeriaLiberada => $composableBuilder(
+    column: $table.galeriaLiberada,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lingua =>
+      $composableBuilder(column: $table.lingua, builder: (column) => column);
 }
 
 class $$AjustesDoAparelhoTableTableManager
@@ -15755,20 +18216,40 @@ class $$AjustesDoAparelhoTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<bool> esconderBarras = const Value.absent(),
+                Value<int?> volumeMaximo = const Value.absent(),
+                Value<bool> travarNoApp = const Value.absent(),
+                Value<bool> atalhoDaTrava = const Value.absent(),
+                Value<bool> galeriaLiberada = const Value.absent(),
+                Value<String?> lingua = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AjustesDoAparelhoCompanion(
                 id: id,
                 esconderBarras: esconderBarras,
+                volumeMaximo: volumeMaximo,
+                travarNoApp: travarNoApp,
+                atalhoDaTrava: atalhoDaTrava,
+                galeriaLiberada: galeriaLiberada,
+                lingua: lingua,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String id,
                 Value<bool> esconderBarras = const Value.absent(),
+                Value<int?> volumeMaximo = const Value.absent(),
+                Value<bool> travarNoApp = const Value.absent(),
+                Value<bool> atalhoDaTrava = const Value.absent(),
+                Value<bool> galeriaLiberada = const Value.absent(),
+                Value<String?> lingua = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AjustesDoAparelhoCompanion.insert(
                 id: id,
                 esconderBarras: esconderBarras,
+                volumeMaximo: volumeMaximo,
+                travarNoApp: travarNoApp,
+                atalhoDaTrava: atalhoDaTrava,
+                galeriaLiberada: galeriaLiberada,
+                lingua: lingua,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -15795,6 +18276,652 @@ typedef $$AjustesDoAparelhoTableProcessedTableManager =
       ),
       AjustesDoAparelhoData,
       PrefetchHooks Function()
+    >;
+typedef $$AppsLiberadosTableCreateCompanionBuilder =
+    AppsLiberadosCompanion Function({
+      required String perfilId,
+      required String pacote,
+      required DateTime liberadoEm,
+      Value<int> rowid,
+    });
+typedef $$AppsLiberadosTableUpdateCompanionBuilder =
+    AppsLiberadosCompanion Function({
+      Value<String> perfilId,
+      Value<String> pacote,
+      Value<DateTime> liberadoEm,
+      Value<int> rowid,
+    });
+
+final class $$AppsLiberadosTableReferences
+    extends BaseReferences<_$Banco, $AppsLiberadosTable, AppLiberado> {
+  $$AppsLiberadosTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PerfisDeCriancaTable _perfilIdTable(_$Banco db) => db.perfisDeCrianca
+      .createAlias('apps_liberados__perfil_id__perfis_de_crianca__id');
+
+  $$PerfisDeCriancaTableProcessedTableManager get perfilId {
+    final $_column = $_itemColumn<String>('perfil_id')!;
+
+    final manager = $$PerfisDeCriancaTableTableManager(
+      $_db,
+      $_db.perfisDeCrianca,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_perfilIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AppsLiberadosTableFilterComposer
+    extends Composer<_$Banco, $AppsLiberadosTable> {
+  $$AppsLiberadosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get pacote => $composableBuilder(
+    column: $table.pacote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get liberadoEm => $composableBuilder(
+    column: $table.liberadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PerfisDeCriancaTableFilterComposer get perfilId {
+    final $$PerfisDeCriancaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perfilId,
+      referencedTable: $db.perfisDeCrianca,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PerfisDeCriancaTableFilterComposer(
+            $db: $db,
+            $table: $db.perfisDeCrianca,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AppsLiberadosTableOrderingComposer
+    extends Composer<_$Banco, $AppsLiberadosTable> {
+  $$AppsLiberadosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get pacote => $composableBuilder(
+    column: $table.pacote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get liberadoEm => $composableBuilder(
+    column: $table.liberadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PerfisDeCriancaTableOrderingComposer get perfilId {
+    final $$PerfisDeCriancaTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perfilId,
+      referencedTable: $db.perfisDeCrianca,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PerfisDeCriancaTableOrderingComposer(
+            $db: $db,
+            $table: $db.perfisDeCrianca,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AppsLiberadosTableAnnotationComposer
+    extends Composer<_$Banco, $AppsLiberadosTable> {
+  $$AppsLiberadosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get pacote =>
+      $composableBuilder(column: $table.pacote, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get liberadoEm => $composableBuilder(
+    column: $table.liberadoEm,
+    builder: (column) => column,
+  );
+
+  $$PerfisDeCriancaTableAnnotationComposer get perfilId {
+    final $$PerfisDeCriancaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perfilId,
+      referencedTable: $db.perfisDeCrianca,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PerfisDeCriancaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.perfisDeCrianca,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AppsLiberadosTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $AppsLiberadosTable,
+          AppLiberado,
+          $$AppsLiberadosTableFilterComposer,
+          $$AppsLiberadosTableOrderingComposer,
+          $$AppsLiberadosTableAnnotationComposer,
+          $$AppsLiberadosTableCreateCompanionBuilder,
+          $$AppsLiberadosTableUpdateCompanionBuilder,
+          (AppLiberado, $$AppsLiberadosTableReferences),
+          AppLiberado,
+          PrefetchHooks Function({bool perfilId})
+        > {
+  $$AppsLiberadosTableTableManager(_$Banco db, $AppsLiberadosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppsLiberadosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AppsLiberadosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AppsLiberadosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> perfilId = const Value.absent(),
+                Value<String> pacote = const Value.absent(),
+                Value<DateTime> liberadoEm = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AppsLiberadosCompanion(
+                perfilId: perfilId,
+                pacote: pacote,
+                liberadoEm: liberadoEm,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String perfilId,
+                required String pacote,
+                required DateTime liberadoEm,
+                Value<int> rowid = const Value.absent(),
+              }) => AppsLiberadosCompanion.insert(
+                perfilId: perfilId,
+                pacote: pacote,
+                liberadoEm: liberadoEm,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AppsLiberadosTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({perfilId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (perfilId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.perfilId,
+                        referencedTable: $$AppsLiberadosTableReferences
+                            ._perfilIdTable(db),
+                        referencedColumn: $$AppsLiberadosTableReferences
+                            ._perfilIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AppsLiberadosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $AppsLiberadosTable,
+      AppLiberado,
+      $$AppsLiberadosTableFilterComposer,
+      $$AppsLiberadosTableOrderingComposer,
+      $$AppsLiberadosTableAnnotationComposer,
+      $$AppsLiberadosTableCreateCompanionBuilder,
+      $$AppsLiberadosTableUpdateCompanionBuilder,
+      (AppLiberado, $$AppsLiberadosTableReferences),
+      AppLiberado,
+      PrefetchHooks Function({bool perfilId})
+    >;
+typedef $$FundosDosPerfisTableCreateCompanionBuilder =
+    FundosDosPerfisCompanion Function({
+      Value<DateTime?> atualizadoEm,
+      Value<DateTime?> deletadoEm,
+      required String perfilId,
+      Value<String?> tema,
+      Value<String?> foto,
+      Value<bool> usaFoto,
+      required DateTime escolhidoEm,
+      Value<int> rowid,
+    });
+typedef $$FundosDosPerfisTableUpdateCompanionBuilder =
+    FundosDosPerfisCompanion Function({
+      Value<DateTime?> atualizadoEm,
+      Value<DateTime?> deletadoEm,
+      Value<String> perfilId,
+      Value<String?> tema,
+      Value<String?> foto,
+      Value<bool> usaFoto,
+      Value<DateTime> escolhidoEm,
+      Value<int> rowid,
+    });
+
+final class $$FundosDosPerfisTableReferences
+    extends BaseReferences<_$Banco, $FundosDosPerfisTable, FundoDoPerfil> {
+  $$FundosDosPerfisTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PerfisDeCriancaTable _perfilIdTable(_$Banco db) => db.perfisDeCrianca
+      .createAlias('fundos_dos_perfis__perfil_id__perfis_de_crianca__id');
+
+  $$PerfisDeCriancaTableProcessedTableManager get perfilId {
+    final $_column = $_itemColumn<String>('perfil_id')!;
+
+    final manager = $$PerfisDeCriancaTableTableManager(
+      $_db,
+      $_db.perfisDeCrianca,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_perfilIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FundosDosPerfisTableFilterComposer
+    extends Composer<_$Banco, $FundosDosPerfisTable> {
+  $$FundosDosPerfisTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletadoEm => $composableBuilder(
+    column: $table.deletadoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tema => $composableBuilder(
+    column: $table.tema,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get foto => $composableBuilder(
+    column: $table.foto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get usaFoto => $composableBuilder(
+    column: $table.usaFoto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get escolhidoEm => $composableBuilder(
+    column: $table.escolhidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PerfisDeCriancaTableFilterComposer get perfilId {
+    final $$PerfisDeCriancaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perfilId,
+      referencedTable: $db.perfisDeCrianca,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PerfisDeCriancaTableFilterComposer(
+            $db: $db,
+            $table: $db.perfisDeCrianca,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FundosDosPerfisTableOrderingComposer
+    extends Composer<_$Banco, $FundosDosPerfisTable> {
+  $$FundosDosPerfisTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletadoEm => $composableBuilder(
+    column: $table.deletadoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tema => $composableBuilder(
+    column: $table.tema,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get foto => $composableBuilder(
+    column: $table.foto,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get usaFoto => $composableBuilder(
+    column: $table.usaFoto,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get escolhidoEm => $composableBuilder(
+    column: $table.escolhidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PerfisDeCriancaTableOrderingComposer get perfilId {
+    final $$PerfisDeCriancaTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perfilId,
+      referencedTable: $db.perfisDeCrianca,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PerfisDeCriancaTableOrderingComposer(
+            $db: $db,
+            $table: $db.perfisDeCrianca,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FundosDosPerfisTableAnnotationComposer
+    extends Composer<_$Banco, $FundosDosPerfisTable> {
+  $$FundosDosPerfisTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get atualizadoEm => $composableBuilder(
+    column: $table.atualizadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletadoEm => $composableBuilder(
+    column: $table.deletadoEm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tema =>
+      $composableBuilder(column: $table.tema, builder: (column) => column);
+
+  GeneratedColumn<String> get foto =>
+      $composableBuilder(column: $table.foto, builder: (column) => column);
+
+  GeneratedColumn<bool> get usaFoto =>
+      $composableBuilder(column: $table.usaFoto, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get escolhidoEm => $composableBuilder(
+    column: $table.escolhidoEm,
+    builder: (column) => column,
+  );
+
+  $$PerfisDeCriancaTableAnnotationComposer get perfilId {
+    final $$PerfisDeCriancaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perfilId,
+      referencedTable: $db.perfisDeCrianca,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PerfisDeCriancaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.perfisDeCrianca,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FundosDosPerfisTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $FundosDosPerfisTable,
+          FundoDoPerfil,
+          $$FundosDosPerfisTableFilterComposer,
+          $$FundosDosPerfisTableOrderingComposer,
+          $$FundosDosPerfisTableAnnotationComposer,
+          $$FundosDosPerfisTableCreateCompanionBuilder,
+          $$FundosDosPerfisTableUpdateCompanionBuilder,
+          (FundoDoPerfil, $$FundosDosPerfisTableReferences),
+          FundoDoPerfil,
+          PrefetchHooks Function({bool perfilId})
+        > {
+  $$FundosDosPerfisTableTableManager(_$Banco db, $FundosDosPerfisTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FundosDosPerfisTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FundosDosPerfisTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FundosDosPerfisTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime?> atualizadoEm = const Value.absent(),
+                Value<DateTime?> deletadoEm = const Value.absent(),
+                Value<String> perfilId = const Value.absent(),
+                Value<String?> tema = const Value.absent(),
+                Value<String?> foto = const Value.absent(),
+                Value<bool> usaFoto = const Value.absent(),
+                Value<DateTime> escolhidoEm = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FundosDosPerfisCompanion(
+                atualizadoEm: atualizadoEm,
+                deletadoEm: deletadoEm,
+                perfilId: perfilId,
+                tema: tema,
+                foto: foto,
+                usaFoto: usaFoto,
+                escolhidoEm: escolhidoEm,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<DateTime?> atualizadoEm = const Value.absent(),
+                Value<DateTime?> deletadoEm = const Value.absent(),
+                required String perfilId,
+                Value<String?> tema = const Value.absent(),
+                Value<String?> foto = const Value.absent(),
+                Value<bool> usaFoto = const Value.absent(),
+                required DateTime escolhidoEm,
+                Value<int> rowid = const Value.absent(),
+              }) => FundosDosPerfisCompanion.insert(
+                atualizadoEm: atualizadoEm,
+                deletadoEm: deletadoEm,
+                perfilId: perfilId,
+                tema: tema,
+                foto: foto,
+                usaFoto: usaFoto,
+                escolhidoEm: escolhidoEm,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FundosDosPerfisTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({perfilId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (perfilId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.perfilId,
+                        referencedTable: $$FundosDosPerfisTableReferences
+                            ._perfilIdTable(db),
+                        referencedColumn: $$FundosDosPerfisTableReferences
+                            ._perfilIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FundosDosPerfisTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $FundosDosPerfisTable,
+      FundoDoPerfil,
+      $$FundosDosPerfisTableFilterComposer,
+      $$FundosDosPerfisTableOrderingComposer,
+      $$FundosDosPerfisTableAnnotationComposer,
+      $$FundosDosPerfisTableCreateCompanionBuilder,
+      $$FundosDosPerfisTableUpdateCompanionBuilder,
+      (FundoDoPerfil, $$FundosDosPerfisTableReferences),
+      FundoDoPerfil,
+      PrefetchHooks Function({bool perfilId})
     >;
 
 class $BancoManager {
@@ -15826,6 +18953,8 @@ class $BancoManager {
       $$EventosDeReproducaoTableTableManager(_db, _db.eventosDeReproducao);
   $$ExtrasDeTempoTableTableManager get extrasDeTempo =>
       $$ExtrasDeTempoTableTableManager(_db, _db.extrasDeTempo);
+  $$UsosDeAppsTableTableManager get usosDeApps =>
+      $$UsosDeAppsTableTableManager(_db, _db.usosDeApps);
   $$RegistrosDeSyncTableTableManager get registrosDeSync =>
       $$RegistrosDeSyncTableTableManager(_db, _db.registrosDeSync);
   $$ConfiguracaoLocalTableTableManager get configuracaoLocal =>
@@ -15834,4 +18963,8 @@ class $BancoManager {
       $$TentativasDoPinTableTableManager(_db, _db.tentativasDoPin);
   $$AjustesDoAparelhoTableTableManager get ajustesDoAparelho =>
       $$AjustesDoAparelhoTableTableManager(_db, _db.ajustesDoAparelho);
+  $$AppsLiberadosTableTableManager get appsLiberados =>
+      $$AppsLiberadosTableTableManager(_db, _db.appsLiberados);
+  $$FundosDosPerfisTableTableManager get fundosDosPerfis =>
+      $$FundosDosPerfisTableTableManager(_db, _db.fundosDosPerfis);
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../kid/cores.dart';
 import 'escala.dart';
+import 'icones.dart';
 import 'item_focavel.dart';
 
 /// Botão de pílula operável por controle — §12.
@@ -18,18 +19,23 @@ class BotaoFocavel extends StatelessWidget {
     super.key,
     required this.rotulo,
     required this.aoAtivar,
-    this.cor = CoresCrianca.pinkDeep,
+    this.cor = CoresCrianca.violeta,
+    this.corDoIcone,
     this.icone,
     this.autofocus = false,
     this.focusNode,
     this.debugRotulo,
     this.compacto = false,
+    this.crianca = false,
   });
 
   final String rotulo;
   final VoidCallback aoAtivar;
   final Color cor;
-  final String? icone;
+
+  /// Nula, a mesma do texto: creme no botão escuro, tinta no claro.
+  final Color? corDoIcone;
+  final Icone? icone;
   final bool autofocus;
   final FocusNode? focusNode;
   final String? debugRotulo;
@@ -37,9 +43,15 @@ class BotaoFocavel extends StatelessWidget {
   /// Versão menor, para as ações dentro de uma linha de vídeo.
   final bool compacto;
 
+  /// Botão que a criança toca: altura mínima de [Escala.alvoDaCrianca],
+  /// ícone e texto maiores.
+  final bool crianca;
+
   @override
   Widget build(BuildContext context) {
     final escala = Escala.de(context);
+    final corDoTexto = CoresCrianca.textoSobre(cor);
+    final claro = cor.computeLuminance() > 0.8;
 
     return ItemFocavel(
       aoAtivar: aoAtivar,
@@ -49,7 +61,8 @@ class BotaoFocavel extends StatelessWidget {
       construir: (context, focado, pressionado) {
         return AnimatedScale(
           duration: const Duration(milliseconds: 120),
-          scale: focado ? 1.06 : 1.0,
+          // Afunda um pouco no toque: a criança precisa ver que acertou.
+          scale: focado ? 1.04 : (pressionado ? 0.96 : 1.0),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
             padding: EdgeInsets.symmetric(
@@ -59,34 +72,67 @@ class BotaoFocavel extends StatelessWidget {
             decoration: BoxDecoration(
               color: cor,
               borderRadius: BorderRadius.circular(999),
+              // Botão claro ganha contorno em repouso: branco sobre os
+              // cartões brancos da área de pais sumia, e só a sombra dizia
+              // que ali havia um botão.
               border: Border.all(
-                color: focado ? CoresCrianca.ink : Colors.transparent,
-                width: 3,
+                color: focado
+                    ? CoresCrianca.coral
+                    : claro
+                    ? CoresCrianca.contorno
+                    : Colors.transparent,
+                width: focado ? 3 : 2,
               ),
-              boxShadow: CoresCrianca.sombra(
-                y: pressionado ? 2 : 5,
-                opacidade: focado ? 0.26 : 0.12,
+              // O lábio de baixo, num tom mais fechado da própria cor.
+              boxShadow: CoresCrianca.labio(
+                claro ? CoresCrianca.contorno : CoresCrianca.fechado(cor),
+                y: pressionado ? 1 : 4,
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icone != null) ...[
+            // A altura mínima vai na linha, e não no container: assim o
+            // ícone e o texto ficam centrados nela, e a largura continua a
+            // do conteúdo.
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: crianca
+                    ? escala.alvoDaCrianca - escala.espaco * 1.1 - 6
+                    : 0,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icone != null) ...[
+                    IconeBurrow(
+                      icone!,
+                      cor:
+                          corDoIcone ??
+                          (claro ? CoresCrianca.violeta : corDoTexto),
+                      tamanho: escala.t(
+                        crianca
+                            ? 28
+                            : compacto
+                            ? 17
+                            : 22,
+                      ),
+                    ),
+                    SizedBox(width: escala.espaco * 0.35),
+                  ],
                   Text(
-                    icone!,
-                    style: TextStyle(fontSize: escala.t(compacto ? 13 : 16)),
+                    rotulo,
+                    style: TextStyle(
+                      fontSize: escala.t(
+                        crianca
+                            ? 17
+                            : compacto
+                            ? 12
+                            : 14,
+                      ),
+                      fontWeight: FontWeight.w800,
+                      color: claro ? CoresCrianca.violeta : corDoTexto,
+                    ),
                   ),
-                  SizedBox(width: escala.espaco * 0.35),
                 ],
-                Text(
-                  rotulo,
-                  style: TextStyle(
-                    fontSize: escala.t(compacto ? 12 : 14),
-                    fontWeight: FontWeight.w800,
-                    color: CoresCrianca.ink,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );

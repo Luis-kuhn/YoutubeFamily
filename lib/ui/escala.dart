@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 /// Classe de tela — a ÚNICA distinção estrutural do app.
@@ -7,16 +9,17 @@ import 'package:flutter/widgets.dart';
 /// [Escala.fator], e não dois layouts para manter em paralelo.
 ///
 /// A classe muda a *estrutura* em pouquíssimos lugares — basicamente
-/// overscan, largura do rail, e a decisão de trocar campo de texto por uma
-/// rota dedicada (o teclado de tela cheia da Fire OS cobre tudo).
+/// overscan, se o nome da marca cabe ao lado do coelho na home, e a decisão
+/// de trocar campo de texto por uma rota dedicada (o teclado de tela cheia
+/// da Fire OS cobre tudo).
 enum ClasseDeTela {
-  /// Celular deitado. Rail só com ícone, sem overscan.
+  /// Celular deitado. Sem overscan, barras mais enxutas.
   compacta,
 
-  /// Tablet em paisagem. Rail com rótulo, sem overscan.
+  /// Tablet em paisagem. Sem overscan.
   media,
 
-  /// TV. Rail com rótulo, margem de overscan, foco sempre visível.
+  /// TV. Margem de overscan, foco sempre visível.
   tv,
 }
 
@@ -51,27 +54,17 @@ class Escala extends InheritedWidget {
   double get larguraCard => 200 * fator;
 
   /// Altura da prateleira: card 16:9 + espaço do título e do canal.
-  double get alturaPrateleira => larguraCard * 9 / 16 + 78 * fator;
+  double get alturaPrateleira => larguraCard * 9 / 16 + 100 * fator;
+
+  /// Lado mínimo de tudo que a criança toca.
+  ///
+  /// Criança abaixo dos 7 anos erra alvo pequeno muito mais que adulto
+  /// (Hourcade, UMD; Anthony et al., UF) — os 48 dp de adulto do Material
+  /// não bastam. 56 dp é o piso no celular, e cresce com a tela.
+  double get alvoDaCrianca => math.max(56, 60 * fator);
 
   double get espaco => 16 * fator;
   double get raio => 22 * fator;
-
-  /// Largura do rail em repouso: só o ícone.
-  ///
-  /// Era 168-184px fixos, e num Fire Stick isso é um naco da tela roubado do
-  /// que importa — o conteúdo — por um menu que quase não se usa. Agora ele
-  /// só ocupa isso enquanto o foco está nele ([larguraRailAberto]).
-  double get larguraRail => 84;
-
-  /// Largura enquanto o controle está navegando o rail, com os rótulos.
-  ///
-  /// Emoji sozinho é adivinhação; o rótulo aparece exatamente quando é útil,
-  /// que é quando a pessoa está escolhendo para onde ir.
-  double get larguraRailAberto => switch (classe) {
-    ClasseDeTela.compacta => 150,
-    ClasseDeTela.media => 176,
-    ClasseDeTela.tv => 192,
-  };
 
   /// Margem de segurança para o corte da TV — §12.
   ///

@@ -74,6 +74,12 @@ class Exportador {
             banco.regrasDeTempo,
           )..where((r) => r.perfilId.isIn(idsDePerfil))).get();
 
+    final fundos = idsDePerfil.isEmpty
+        ? <FundoDoPerfil>[]
+        : await (banco.select(
+            banco.fundosDosPerfis,
+          )..where((f) => f.perfilId.isIn(idsDePerfil))).get();
+
     return [
       for (final v in videos)
         RegistroDeVideo(
@@ -141,6 +147,9 @@ class Exportador {
           nome: c.nome,
           icone: c.icone,
           ordem: c.ordem,
+          rodizioPorVez: c.rodizioPorVez,
+          rodizioDia: c.rodizioDia,
+          rodizioDesde: c.rodizioDesde,
           atualizadoEm: c.atualizadoEm,
           deletadoEm: c.deletadoEm,
         ),
@@ -171,6 +180,15 @@ class Exportador {
           videosPorSessao: r.videosPorSessao,
           atualizadoEm: r.atualizadoEm,
           deletadoEm: r.deletadoEm,
+        ),
+      for (final f in fundos)
+        RegistroDeFundo(
+          perfilId: f.perfilId,
+          tema: f.tema,
+          foto: f.foto,
+          usaFoto: f.usaFoto,
+          atualizadoEm: f.atualizadoEm,
+          deletadoEm: f.deletadoEm,
         ),
     ];
   }

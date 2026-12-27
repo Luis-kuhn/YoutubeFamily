@@ -1,3 +1,5 @@
+import '../l10n/idioma.dart';
+
 /// O que um link do YouTube virou depois de lido — §6.5.
 ///
 /// Lógica pura: nenhuma rede, nenhuma dependência de plataforma. É o primeiro
@@ -80,16 +82,13 @@ class LeitorDeLink {
   /// `WL` (assistir mais tarde) e `LL` (curtidos) são listas pessoais do dono
   /// da conta; `RD` é mix gerado pelo algoritmo — exatamente o que o produto
   /// existe para não deixar entrar; `FL` é lista antiga de favoritos.
-  static const _prefixosRecusados = {
-    'WL': 'lista "assistir mais tarde", que muda sozinha',
-    'LL': 'lista de vídeos curtidos, que muda sozinha',
-    'FL': 'lista de favoritos, que muda sozinha',
-    'RD': 'mix gerado automaticamente pelo YouTube',
-  };
+  /// O motivo de cada um, na língua do app, está em `linkListaRecusada`.
+  static const _prefixosRecusados = ['WL', 'LL', 'FL', 'RD'];
 
   static Link ler(String entrada) {
     final texto = entrada.trim();
-    if (texto.isEmpty) return const LinkRecusado('Link vazio.');
+    final t = Idioma.textos;
+    if (texto.isEmpty) return LinkRecusado(t.linkVazio);
 
     // Id solto de 11 caracteres, sem nada em volta.
     if (_idDeVideo.hasMatch(texto)) return LinkDeVideo(texto);
@@ -100,10 +99,10 @@ class LeitorDeLink {
           : 'https://$texto',
     );
     if (uri == null || uri.host.isEmpty) {
-      return const LinkRecusado('Não parece um link.');
+      return LinkRecusado(t.linkNaoParece);
     }
     if (!_hosts.contains(uri.host.toLowerCase())) {
-      return LinkRecusado('${uri.host} não é um endereço do YouTube.');
+      return LinkRecusado(t.linkHostDeFora(uri.host));
     }
 
     final partes = uri.pathSegments.where((s) => s.isNotEmpty).toList();
@@ -111,49 +110,49 @@ class LeitorDeLink {
 
     // youtu.be/ID
     if (uri.host.toLowerCase().endsWith('youtu.be')) {
-      if (partes.isEmpty) return const LinkRecusado('Link sem vídeo.');
+      if (partes.isEmpty) return LinkRecusado(t.linkSemVideo);
       return _video(partes.first, lista);
     }
 
     if (partes.isEmpty) {
       // youtube.com/watch?v=… sem caminho só acontece com /watch, tratado
       // abaixo; aqui é a home.
-      return const LinkRecusado('Link sem vídeo, playlist ou canal.');
+      return LinkRecusado(t.linkSemNada);
     }
 
     switch (partes.first.toLowerCase()) {
       case 'watch':
         final v = uri.queryParameters['v'];
-        if (v == null) return const LinkRecusado('Link de vídeo sem o id.');
+        if (v == null) return LinkRecusado(t.linkVideoSemId);
         return _video(v, lista);
 
       case 'shorts':
       case 'embed':
       case 'v':
-        if (partes.length < 2) return const LinkRecusado('Link sem o id.');
+        if (partes.length < 2) return LinkRecusado(t.linkSemId);
         return _video(partes[1], lista);
 
       case 'live':
-        if (partes.length < 2) return const LinkRecusado('Link sem o id.');
+        if (partes.length < 2) return LinkRecusado(t.linkSemId);
         return _video(partes[1], lista, aoVivo: true);
 
       case 'playlist':
         if (lista == null) {
-          return const LinkRecusado('Link de playlist sem o id.');
+          return LinkRecusado(t.linkPlaylistSemId);
         }
         return _playlist(lista);
 
       case 'channel':
-        if (partes.length < 2) return const LinkRecusado('Link sem o canal.');
+        if (partes.length < 2) return LinkRecusado(t.linkSemCanal);
         final id = partes[1];
         if (!id.startsWith('UC')) {
-          return LinkRecusado('"$id" não é um id de canal.');
+          return LinkRecusado(t.linkIdDeCanalInvalido(id));
         }
         return LinkDeCanal(id);
 
       case 'c':
       case 'user':
-        if (partes.length < 2) return const LinkRecusado('Link sem o canal.');
+        if (partes.length < 2) return LinkRecusado(t.linkSemCanal);
         return LinkDeCanalPorNome(partes[1]);
 
       default:
@@ -161,13 +160,50 @@ class LeitorDeLink {
         if (partes.first.startsWith('@') && partes.first.length > 1) {
           return LinkDeCanalPorNome(partes.first.substring(1));
         }
-        return const LinkRecusado('Não reconheci esse endereço do YouTube.');
+        return LinkRecusado(t.linkNaoReconhecido);
     }
   }
 
+  /// Trechos com cara de endereço do YouTube no meio de um texto livre.
+  ///
+  /// O "Compartilhar" do Android não entrega só a URL: o WhatsApp manda a
+  /// mensagem inteira, e versões do app do YouTube mandaram
+  /// `Assista "X" no YouTube: https://…`. A colagem da área de pais parte
+  /// por linha e por `;` e espera uma URL por pedaço — aqui é o contrário,
+  /// a URL está no meio da frase e é ela que precisa ser achada.
+  ///
+  /// Não decide se o link presta: cada trecho ainda passa por [ler], que dá
+  /// o motivo de recusa de sempre. Id solto de 11 caracteres NÃO é extraído —
+  /// no meio de uma frase, qualquer palavra comprida de 11 letras viraria
+  /// "vídeo".
+  static List<String> extrairLinks(String texto) {
+    final vistos = <String>{};
+    final links = <String>[];
+    for (final achado in _urlNoTexto.allMatches(texto)) {
+      final limpo = achado.group(0)!.replaceFirst(_pontuacaoNoFim, '');
+      if (limpo.isEmpty) continue;
+      if (vistos.add(limpo)) links.add(limpo);
+    }
+    return links;
+  }
+
+  /// Um host do YouTube (com ou sem protocolo e subdomínio) seguido de um
+  /// caminho, até o primeiro espaço ou aspas.
+  ///
+  /// O lookbehind impede achar `youtube.com` dentro de `naoyoutube.com`.
+  static final _urlNoTexto = RegExp(
+    r'(?<![\w.-])(?:https?://)?(?:[a-z0-9-]+\.)*'
+    r'(?:youtube\.com|youtu\.be|youtube-nocookie\.com)/[^\s<>"“”‘’]*',
+    caseSensitive: false,
+  );
+
+  /// Pontuação de frase que gruda no fim da URL: "olha esse: youtu.be/X!".
+  /// Nenhum destes caracteres termina uma URL do YouTube de verdade.
+  static final _pontuacaoNoFim = RegExp(r'''[.,;:!?)\]}'…»]+$''');
+
   static Link _video(String id, String? lista, {bool aoVivo = false}) {
     if (!_idDeVideo.hasMatch(id)) {
-      return LinkRecusado('"$id" não é um id de vídeo.');
+      return LinkRecusado(Idioma.textos.linkIdDeVideoInvalido(id));
     }
     // Uma lista recusada não invalida o vídeo: quem cola
     // `watch?v=BOM&list=WL` quer o vídeo, e a lista é só ruído da barra de
@@ -179,14 +215,17 @@ class LeitorDeLink {
   }
 
   static Link _playlist(String id) {
-    final motivo = _motivoDaRecusa(id);
-    if (motivo != null) return LinkRecusado('Não dá para usar $motivo.');
+    final prefixo = _motivoDaRecusa(id);
+    if (prefixo != null) {
+      return LinkRecusado(Idioma.textos.linkListaRecusada(prefixo));
+    }
     return LinkDePlaylist(id);
   }
 
+  /// O prefixo que faz a lista ser recusada, ou null se ela serve.
   static String? _motivoDaRecusa(String listaId) {
-    for (final entrada in _prefixosRecusados.entries) {
-      if (listaId.toUpperCase().startsWith(entrada.key)) return entrada.value;
+    for (final prefixo in _prefixosRecusados) {
+      if (listaId.toUpperCase().startsWith(prefixo)) return prefixo;
     }
     return null;
   }

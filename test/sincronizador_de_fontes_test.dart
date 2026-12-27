@@ -123,7 +123,7 @@ void main() {
       expect(await banco.fontesDaFamilia('f1'), hasLength(1));
     });
 
-    test('autoAprovar entra aprovado, não pendente', () async {
+    test('canal de confiança pula a revisão e vai para o pré-voo', () async {
       final s = montar(responderFeed: (_) => feedGalinha);
       final link = LeitorDeLink.ler(
         'https://www.youtube.com/channel/UCBAb_DK4GYZqZR9MFA7y2Xg',
@@ -136,9 +136,14 @@ void main() {
         autoAprovar: true,
       );
 
-      expect(await banco.pendentes('f1'), isEmpty);
+      // Nada espera o pai, mas nada chega à criança sem o pré-voo: tudo
+      // está em `pendentes`, que a área de pais verifica sozinha.
+      expect(await banco.paraRevisar('f1'), isEmpty);
       final estados = await banco.select(banco.videosDaFamilia).get();
-      expect(estados.every((v) => v.estado == EstadoDoVideo.aprovado), isTrue);
+      expect(estados, isNotEmpty);
+      expect(estados.every((v) => v.estado == EstadoDoVideo.pendente), isTrue);
+      expect(estados.every((v) => v.liberadoSozinho), isTrue);
+      expect(await banco.pendentes('f1'), hasLength(estados.length));
     });
 
     test('a ordem da playlist/canal é preservada em VideoDaFonte', () async {

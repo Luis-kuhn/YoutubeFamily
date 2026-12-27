@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Sem isto, NADA de rede funciona: nem o cliente HTTP (oEmbed, RSS —
          §6), nem o WebView do player (§7). O template do `flutter create`
          não inclui esta permissão sozinho, e nenhum dos plugins usados
@@ -7,6 +8,69 @@
          ela o app instala e abre normalmente, e tudo que depende de rede
          fica preso em "carregando" para sempre, sem exceção nem log claro. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- O `google_sign_in` (sincronização pelo Google Drive) puxa o
+         androidx.credentials, que puxa o androidx.biometric, que declara
+         estas duas. O app não usa biometria, e a escolha de conta do Google
+         funciona sem elas (provado no AppAmamenta em 28/11/2026, debug e
+         release). Num app para crianças, permissão que não se usa é
+         pergunta a mais na revisão da loja. -->
+    <uses-permission
+        android:name="android.permission.USE_BIOMETRIC"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.USE_FINGERPRINT"
+        tools:node="remove" />
+
+    <!-- O controle por perto pelo Nearby (NearbyDoControle.kt), só do
+         Android 13 em diante: "Dispositivos por perto", pedida na tela do
+         controle com o adulto na frente. As duas marcadas `neverForLocation`
+         dizem ao Android que o app não tira localização delas. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="s" />
+    <uses-permission
+        android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="tiramisu" />
+
+    <!-- A biblioteca do Nearby traz estas para o Android 12 e antes, em que o
+         Nearby exige localização. A política de Famílias da Play não deixa
+         app para crianças pedir localização, e lá o controle usa só a rede
+         local: elas saem. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_COARSE_LOCATION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_WIFI_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.CHANGE_WIFI_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove" />
+
+    <!-- O "Acesso ao uso", para saber qual app está na tela com o Burrow
+         sendo a tela inicial (VoltaAoBurrow.naFrente): o app que o pai não
+         liberou, inclusive a Play Store aberta por um anúncio, faz o Burrow
+         voltar. É permissão especial: declarar não liga nada, quem liga é o
+         pai, nos ajustes do Android. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Fire TV e Android TV.
          `leanback` required=false: o app roda na TV mas nao EXIGE a TV, entao
@@ -21,7 +85,7 @@
         android:required="false" />
 
     <application
-        android:label="SafeYoutube"
+        android:label="Burrow"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner">
@@ -57,6 +121,45 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- O Burrow como tela inicial do aparelho (TelaInicial.kt).
+             DESLIGADO de fábrica: só liga no aparelho em que o pai escolher,
+             nos ajustes. Enquanto desligado, o Android nem lista o Burrow
+             entre as telas iniciais — o celular do pai continua com a dele,
+             e a TV nunca liga (o Fire OS não deixa trocar a tela inicial).
+             É um apelido da MainActivity, e não uma activity nova, para o
+             app continuar sendo um Flutter só: duas activities seriam dois
+             motores, cada um com o seu banco aberto. -->
+        <activity-alias
+            android:name=".TelaInicialDoAparelho"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- Destino do "Compartilhar" do Android: guarda o link e fecha, sem
+             subir o Flutter (docs/compartilhar-do-youtube.md, §2). Tarefa
+             própria e fora dos recentes para nunca se misturar com a sessão
+             da criança. NÃO registrar ACTION_VIEW para links do YouTube:
+             isso faria o app disputar com o YouTube a abertura de qualquer
+             link. -->
+        <activity
+            android:name=".ReceberCompartilhamentoActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="com.safeyoutube.recebidos"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:label="@string/guardar_no_app">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -73,5 +176,16 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Os apps da gaveta, para o pai escolher quais a criança usa
+             (AppsDoAparelho.kt). Sem isto, do Android 11 em diante a lista
+             volta quase vazia. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+        <!-- Os serviços do Google, para o cartão "Google Drive" dos ajustes
+             saber se a escolha de conta abre neste aparelho (a Fire TV não
+             tem). Ver MainActivity.temServicosDoGoogle. -->
+        <package android:name="com.google.android.gms"/>
     </queries>
 </manifest>

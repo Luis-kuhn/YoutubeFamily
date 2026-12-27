@@ -1,0 +1,1917 @@
+{
+  "@@locale": "pt",
+  "comumSair": "Sair",
+  "comumPronto": "Pronto",
+  "comumDesligado": "Desligado",
+  "paisTitulo": "Área dos pais",
+  "paisAbaVideos": "Vídeos",
+  "paisAbaCriancas": "Crianças",
+  "paisAbaControle": "Controle",
+  "paisAbaSincronizar": "Sincronizar",
+  "paisAbaAjustes": "Ajustes",
+  "paisAbaVideosDescricao": "O que as crianças podem assistir",
+  "paisAbaCriancasDescricao": "O histórico, o tempo de tela e os apps de cada criança",
+  "paisAbaControleDescricao": "Os tablets da família, daqui do celular",
+  "paisAbaSincronizarDescricao": "O mesmo catálogo em todos os aparelhos da família",
+  "paisAbaAjustesDescricao": "A língua do app, o PIN e o passo a passo",
+  "paisAndroidNaoAbriuLoja": "O Android não abriu a Play Store.",
+  "paisAndroidNaoAbriuAjustes": "O Android não abriu os ajustes.",
+  "paisLendoLinks": "Lendo os links…",
+  "paisLendoLinksContagem": "Lendo os links… ({lidos})",
+  "@paisLendoLinksContagem": {
+    "placeholders": {
+      "lidos": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisSeguindoFonte": "Seguindo canal ou playlist…",
+  "paisLinksAdicionados": "{n, plural, =1{1 link adicionado.} other{{n} links adicionados.}}",
+  "@paisLinksAdicionados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "paisLinksRecusados": "{n, plural, =1{1 não deu certo.} other{{n} não deram certo.}}",
+  "@paisLinksRecusados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "paisFontesSeguidas": "{seguidos, plural, =1{1 canal ou playlist seguido} other{{seguidos} canais ou playlists seguidos}} — {novos, plural, =0{nenhum vídeo esperando você em \"Novos dos canais\".} =1{1 vídeo esperando você em \"Novos dos canais\".} other{{novos} vídeos esperando você em \"Novos dos canais\".}}",
+  "@paisFontesSeguidas": {
+    "placeholders": {
+      "seguidos": {
+        "type": "int"
+      },
+      "novos": {
+        "type": "int"
+      }
+    }
+  },
+  "paisLiberadosSozinhosContagem": "{n, plural, =1{1 vídeo de canal de confiança liberado sozinho.} other{{n} vídeos de canal de confiança liberados sozinhos.}}",
+  "@paisLiberadosSozinhosContagem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "paisCanaisNaoEncontrados": "{n, plural, =1{1 canal não foi encontrado.} other{{n} canais não foram encontrados.}}",
+  "@paisCanaisNaoEncontrados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "paisProcurandoNoCanal": "Procurando vídeos novos no canal…",
+  "paisProcurandoNosCanais": "Procurando vídeos novos nos canais ({atual} de {total})…",
+  "@paisProcurandoNosCanais": {
+    "placeholders": {
+      "atual": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisYoutubeFalhouCanais": "Não deu para falar com o YouTube agora — os canais tentam de novo da próxima vez que você abrir esta tela.",
+  "paisChegaramVideosNovos": "Chegaram vídeos novos dos canais.",
+  "paisVerificandoContagem": "Verificando {atual} de {total}…",
+  "@paisVerificandoContagem": {
+    "placeholders": {
+      "atual": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisVerificandoVideo": "Verificando \"{titulo}\"…",
+  "@paisVerificandoVideo": {
+    "placeholders": {
+      "titulo": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisVideoSemEmbed": "Esse vídeo não pode tocar fora do YouTube — ficou em \"Não foi possível\".",
+  "paisNaoConfirmouTente": "Não deu para confirmar agora (rede ou limite do YouTube). Tente liberar de novo daqui a pouco.",
+  "paisEsteCanal": "este canal",
+  "paisConfiancaLigada": "O que chegar de \"{nome}\" vai direto para as crianças, depois do teste técnico. Você vê esses vídeos em \"Liberados\", marcados como \"liberado sozinho\".",
+  "@paisConfiancaLigada": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisConfiancaDesligada": "O que chegar de \"{nome}\" volta a esperar você em \"Novos dos canais\".",
+  "@paisConfiancaDesligada": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisNadaCopiado": "Não há nada copiado. Copie o link no YouTube e toque em Colar.",
+  "paisNovosDosCanais": "Novos dos canais",
+  "paisNovosDosCanaisExplicacao": "Chegaram dos canais que você segue. Nada aparece para as crianças antes de você liberar.",
+  "paisLiberar": "Liberar",
+  "paisBloquear": "Bloquear",
+  "paisAindaVerificando": "Ainda verificando",
+  "paisAindaVerificandoExplicacao": "Não deu para confirmar agora (rede ou limite do YouTube). Não é reprovação — dá para tentar de novo.",
+  "paisVerificarDeNovo": "Verificar de novo",
+  "paisLiberados": "Liberados",
+  "paisLiberadosVazio": "Nada liberado ainda — cole um link aí em cima.",
+  "paisLiberadosExplicacao": "É o que as crianças veem. Em \"Categorias\" você escolhe em que prateleira da tela delas cada vídeo aparece.",
+  "paisSeloLiberadoSozinho": "Liberado sozinho",
+  "paisCategorias": "Categorias",
+  "paisNaoFoiPossivel": "Não foi possível",
+  "paisNaoFoiPossivelExplicacao": "Estes vídeos não tocam fora do YouTube, por escolha de quem publicou. Não aparecem para as crianças.",
+  "paisCanaisVazio": "Cole o link de um canal na caixa lá em cima para seguir. Os vídeos novos chegam em \"Para aprovar\".",
+  "paisCanaisExplicacao": "Os vídeos novos chegam em \"Novos dos canais\" sempre que você abre esta tela — ou direto para as crianças, se você tocar em \"Liberar sozinho\". O YouTube só mostra os 15 mais recentes de cada um — vídeo antigo, cole o link dele.",
+  "paisPlayStore": "Play Store",
+  "paisPlayStoreDetalhe": "Baixar apps novos",
+  "paisAjustesDoAndroid": "Ajustes do Android",
+  "paisAjustesDoAndroidDetalhe": "Wi-Fi, contas, sistema",
+  "paisTodosOsApps": "Todos os apps",
+  "paisTodosOsAppsDetalhe": "Os que a criança não vê",
+  "paisNadaParaControlar": "Nada para controlar neste aparelho.",
+  "paisAppsNovos": "Apps novos",
+  "paisAppsNovosExplicacao": "Instalados neste aparelho desde a sua última visita. A criança só vê os que você liberar para ela.",
+  "paisDeixarEscondido": "Deixar escondido",
+  "paisLiberadoPara": "Liberado para {nome}",
+  "@paisLiberadoPara": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisLiberarPara": "Liberar para {nome}",
+  "@paisLiberarPara": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisRecebidos": "Recebidos",
+  "paisRecebidosExplicacao": "Você mandou pelo Compartilhar. Nada aparece para as crianças antes de você liberar.",
+  "paisSeguir": "Seguir",
+  "paisDescartar": "Descartar",
+  "paisAdicionarVideos": "Adicionar vídeos",
+  "paisColeLinksTv": "Cole links do YouTube — vídeo, canal ou playlist. Pode ser vários de uma vez, separados por ; ou um por linha.",
+  "paisColeLinks": "Cole links do YouTube — vídeo, canal ou playlist, vários de uma vez. Ou, no app do YouTube, toque em Compartilhar e escolha o {app}.",
+  "@paisColeLinks": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisAdicionar": "Adicionar",
+  "paisColar": "Colar",
+  "paisPlaylist": "Playlist",
+  "paisCanal": "Canal",
+  "paisFonteLiberaSozinho": "Libera sozinho o que chegar",
+  "paisFonteVoceRevisa": "Você revisa o que chegar",
+  "paisRevisarAntes": "Revisar antes",
+  "paisLiberarSozinho": "Liberar sozinho",
+  "paisPararDeSeguir": "Parar de seguir",
+  "paisAindaNaoProcurado": "ainda não procurado",
+  "paisProcuradoAgora": "procurado agora",
+  "paisProcuradoHaMinutos": "procurado há {n} min",
+  "@paisProcuradoHaMinutos": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisProcuradoHaHoras": "procurado há {n} h",
+  "@paisProcuradoHaHoras": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisProcuradoHaDias": "{n, plural, =1{procurado há 1 dia} other{procurado há {n} dias}}",
+  "@paisProcuradoHaDias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "criancasPerfis": "Perfis",
+  "criancasTempoDeTela": "Tempo de tela",
+  "criancasTempoDeTelaDetalhe": "Limite, horário e pausas",
+  "criancasHistorico": "Histórico",
+  "criancasHistoricoDetalhe": "O que assistiram",
+  "criancasGaleria": "Galeria nos temas",
+  "criancasGaleriaLiberada": "Liberada",
+  "criancasGaleriaBloqueada": "Bloqueada",
+  "criancasGaleriaLiberadaTexto": "Na tela de temas, a criança escolhe uma foto da galeria deste aparelho para o fundo dela, sem pedir o PIN.",
+  "criancasGaleriaBloqueadaTexto": "Na tela de temas, usar uma foto da galeria pede o seu PIN. Libere para a criança escolher sozinha.",
+  "criancasBloquearGaleria": "Bloquear a galeria",
+  "criancasLiberarGaleria": "Liberar a galeria",
+  "sincDriveEmDia": "O Google Drive está em dia.",
+  "sincDriveNaoSincronizou": "O Google Drive não sincronizou agora: veja o cartão dele, aqui embaixo.",
+  "sincPareieNaAbaControle": "Para os tablets receberem na hora, pareie-os na aba Controle.",
+  "sincAtualizarAparelhos": "Atualizar os aparelhos",
+  "sincAtualizarAparelhosTexto": "Manda agora o que você mudou aqui e pede aos tablets por perto que busquem na hora. Sem isto, eles buscam sozinhos em alguns minutos.",
+  "sincAtualizando": "Atualizando…",
+  "sincAtualizarAgora": "Atualizar agora",
+  "sincGoogleDrive": "Google Drive",
+  "sincIndisponivelAqui": "Indisponível aqui",
+  "sincSemServicosDoGoogle": "Este aparelho não tem os serviços do Google (a Fire TV, por exemplo). Para trazer o catálogo, use o arquivo de texto.",
+  "sincArquivoDeTexto": "Arquivo de texto (.txt)",
+  "sincArquivoDeTextoTexto": "À mão, sem Google: o catálogo vira um texto para copiar, salvar ou mandar pelo WhatsApp, e o outro aparelho confere antes de gravar. Serve para a TV. O PIN não vai junto.",
+  "sincEnviar": "Enviar",
+  "sincReceber": "Receber",
+  "senhaTrocada": "Senha trocada. Use a nova da próxima vez.",
+  "senhaContinua": "A senha continua a mesma.",
+  "ajustesLingua": "Língua",
+  "ajustesLinguaTexto": "O app inteiro muda na hora, nesta tela e nas da criança. Vale só para este aparelho.",
+  "senhaDosPais": "Senha dos pais (PIN)",
+  "senhaDosPaisTexto": "É ela que tranca esta área e libera mais tempo de tela. Se alguém viu você digitar, troque.",
+  "senhaTrocar": "Trocar a senha",
+  "senhaComoFunciona": "Como funciona",
+  "senhaComoFuncionaTexto": "Onde fica a porta dos pais, como adicionar vídeos e como mandar um vídeo do YouTube direto para cá.",
+  "senhaVerPassoAPasso": "Ver o passo a passo",
+  "senhaSobreOApp": "Só os vídeos que você escolheu. O catálogo fica neste aparelho e, se você ligar a sincronização, no seu próprio Google Drive: não tem conta do {app}, nem servidor, nem anúncio. O {app} é um app independente, sem vínculo com o YouTube ou o Google.",
+  "@senhaSobreOApp": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleNaoAchou": "Não achei o tablet. Ele precisa estar perto, com o {app} aberto e no mesmo Wi-Fi (ou no roteador deste celular).",
+  "@controleNaoAchou": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleSemResposta": "O tablet não respondeu. Chegue mais perto e tente de novo.",
+  "controleDesconhecido": "O tablet não reconhece mais este celular. Pareie de novo.",
+  "controleRecusado": "O tablet recusou o pedido. Se continuar, pareie de novo.",
+  "controleAvisoNaoAchou": "Não achei \"{nome}\" por perto (precisa estar com o {app} aberto).",
+  "@controleAvisoNaoAchou": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleAvisoNaoRespondeu": "\"{nome}\" não respondeu.",
+  "@controleAvisoNaoRespondeu": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleAvisoAtualizando": "\"{nome}\" está atualizando.",
+  "@controleAvisoAtualizando": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleAvisoSemDrive": "\"{nome}\" não está ligado ao Google Drive: ligue na aba Sincronizar da área dos pais dele.",
+  "@controleAvisoSemDrive": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleAvisoVersaoVelha": "\"{nome}\" precisa da versão nova do {app}.",
+  "@controleAvisoVersaoVelha": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleNenhumTablet": "Nenhum ainda. Pareie o tablet da criança uma vez e o botão de pausar aparece aqui.",
+  "controleParearTablet": "Parear um tablet",
+  "controleQuemControla": "Quem controla este aparelho",
+  "controleCelularPode": "Pode pausar e mudar o volume máximo deste aparelho.",
+  "controleEsquecer": "Esquecer",
+  "controleNinguem": "Ninguém. Faça isto no tablet da criança, com o seu celular do lado.",
+  "controleDeixarCelularControlar": "Deixar um celular controlar este aparelho",
+  "controleProcurandoTablet": "Procurando o tablet…",
+  "controleSemNoticias": "Sem notícias.",
+  "controlePausado": "Pausado",
+  "controleLiberado": "Liberado",
+  "controleVolumeSemLimite": "volume sem limite",
+  "controleVolumeAte": "volume até {volume}%",
+  "@controleVolumeAte": {
+    "placeholders": {
+      "volume": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleProcurar": "Procurar",
+  "controlePausar": "Pausar",
+  "controleSemLimite": "Sem limite",
+  "controleLimitar": "Limitar",
+  "controleTirarLimite": "Tirar o limite",
+  "controleAtualizarVideos": "Atualizar vídeos",
+  "controlePareamentoNaoConfirmado": "O pareamento não foi confirmado no tablet.",
+  "controleConfiraNumero": "Confira se o tablet mostra este mesmo número e toque em \"Os números batem\" lá no tablet.",
+  "controleNumeroOutro": "Se o número for outro, toque em \"Não batem\" no tablet: alguém pode estar no meio da conversa.",
+  "controleNoTabletAbra": "No tablet da criança, abra a área dos pais → Controle → \"Deixar um celular controlar este aparelho\". Ele aparece aqui.",
+  "controleProcurando": "Procurando…",
+  "controleNenhumEsperando": "Nenhum tablet esperando por perto.",
+  "controleProcurarDeNovo": "Procurar de novo",
+  "controleDeixarCelular": "Deixar um celular controlar",
+  "controleObedece": "Pronto! Este aparelho agora obedece ao celular pareado.",
+  "controleNenhumPareou": "Nenhum celular pareou a tempo.",
+  "controleEsperarDeNovo": "Esperar de novo",
+  "controleNoCelularAbra": "No seu celular, abra a área dos pais → Controle → \"Parear um tablet\" e escolha este aparelho. Os dois precisam estar perto, no mesmo Wi-Fi ou com este aparelho no roteador do celular.",
+  "controleEsperandoCelular": "Esperando o celular…",
+  "controleQuerControlar": "\"{nome}\" quer controlar este aparelho. O número abaixo é o mesmo que aparece no celular?",
+  "@controleQuerControlar": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleNumerosBatem": "Os números batem",
+  "controleNaoBatem": "Não batem",
+  "protecaoVoltouTelaInicial": "O aparelho voltou para a tela inicial de antes.",
+  "protecaoTelaInicialRecusada": "A tela inicial continua a de antes. Para usar o {app}, toque de novo e confirme na pergunta do Android.",
+  "@protecaoTelaInicialRecusada": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoTelaInicialAjustes": "Escolha o {app} na lista de telas iniciais do Android e volte para cá.",
+  "@protecaoTelaInicialAjustes": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoTelaInicialTravado": "Com o {app} travado na tela, o Android não deixa trocar a tela inicial. Desligue a trava antes.",
+  "@protecaoTelaInicialTravado": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoTelaInicialIndisponivel": "Este aparelho não deixou trocar a tela inicial.",
+  "protecaoTravarAgora": "Travar agora",
+  "protecaoSemSenhaDeTela": "Atenção: este aparelho não tem senha de tela, então qualquer um solta a trava segurando Voltar e Visão geral (ou deslizando de baixo para cima e segurando). Crie uma senha de tela nos ajustes do Android.",
+  "protecaoPedeSenhaParaSoltar": "Para soltar, o Android pede a senha de tela do aparelho — inclusive ao desligar a trava aqui.",
+  "protecaoFaltaUmPasso": "Falta um passo: nos ajustes do Android, procure \"Fixação de app\" e ligue a opção de pedir o PIN para liberar. Sem ela, segurar Voltar e Visão geral solta a trava sem senha.",
+  "protecaoConfiraFixacao": "Confira nos ajustes do Android, em \"Fixação de app\", se a opção de pedir o PIN para liberar está ligada. É ela que impede a criança de soltar sozinha.",
+  "protecaoLigada": "Ligada",
+  "protecaoDesligada": "Desligada",
+  "protecaoPararDeUsar": "Parar de usar",
+  "protecaoUsarComoTelaInicial": "Usar como tela inicial",
+  "protecaoAppsBarrados": "Os apps que você não liberou ficam barrados: se a criança chegar a um deles — a Play Store aberta por um anúncio, os ajustes pela cortina de notificações —, o {app} volta na hora. A Play Store só abre pela área dos pais.",
+  "@protecaoAppsBarrados": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoFaltaAcessoAoUso": "Falta um passo para barrar os apps que você não liberou, como a Play Store aberta por um anúncio: o {app} precisa ver qual app está na tela. Toque em Permitir e ligue o {app} na lista que abrir.",
+  "@protecaoFaltaAcessoAoUso": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoPermitir": "Permitir",
+  "protecaoFaltaPermitir": "Falta permitir",
+  "protecaoAntesDeLigar": "No aparelho da criança, não no seu. Antes de ligar: desligue o assistente de voz nos ajustes do Android, que abre apps falando, e peça senha para compras na Play Store.",
+  "protecaoOuvidos": "Ouvidos protegidos",
+  "protecaoAte": "Até {limite}%",
+  "@protecaoAte": {
+    "placeholders": {
+      "limite": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoVolumeSemLimiteTexto": "Escolha até onde o volume vai nos vídeos. Os botões de volume param ali, por mais que a criança aperte, e o limite fica guardado neste aparelho.",
+  "protecaoVolumeComLimiteTexto": "Nos vídeos, os botões de volume param no limite marcado, por mais que a criança aperte. Toque numa barra para mudar.",
+  "protecaoLimitarVolume": "Limitar o volume",
+  "protecaoSemSair": "Sem sair do {app}",
+  "@protecaoSemSair": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoTravadoAgora": "Travado agora",
+  "protecaoSoltoAgora": "Solto agora",
+  "protecaoTravaDesligadaTexto": "A criança não sai do app sozinha: o botão de início e o de apps recentes param de funcionar. Toda vez que o {app} abrir, o Android pergunta se pode fixar a tela, e um adulto confirma.",
+  "@protecaoTravaDesligadaTexto": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoTravaTravadaTexto": "A criança não sai do app sozinha. Toda vez que o {app} abrir, o Android pergunta se pode fixar a tela: confirme antes de entregar o aparelho.",
+  "@protecaoTravaTravadaTexto": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoTravaSoltaTexto": "A trava está ligada, mas o app está solto agora. Ele pede para fixar na próxima vez que abrir.",
+  "protecaoDesligarTrava": "Desligar a trava",
+  "protecaoLigarTrava": "Ligar a trava",
+  "protecaoTravaRapida": "Trava rápida",
+  "protecaoTravaRapidaLigadaTexto": "Na tela \"Quem vai assistir hoje?\", segure o cadeado dos Pais por 1 segundo: um anel se enche em volta dele e o {app} trava na hora. Travado, o mesmo gesto pede o PIN e destrava.",
+  "@protecaoTravaRapidaLigadaTexto": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoTravaRapidaDesligadaTexto": "Trave o {app} sem abrir os ajustes: segure o cadeado dos Pais por 1 segundo. Para destravar, o mesmo gesto e o PIN.",
+  "@protecaoTravaRapidaDesligadaTexto": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoDesligarAtalho": "Desligar o atalho",
+  "protecaoLigarAtalho": "Ligar o atalho",
+  "protecaoMesmaTrava": "É a mesma trava do \"Sem sair do {app}\". O Android ainda pergunta se pode fixar a tela: confirme antes de entregar o aparelho.",
+  "@protecaoMesmaTrava": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoAppsDaCrianca": "Apps da criança",
+  "protecaoBarra": "Barra do Android",
+  "protecaoBarraEscondidaTexto": "A barra do Android fica escondida no app inteiro. Deslize da borda da tela para ela aparecer por um instante.",
+  "protecaoBarraVisivelTexto": "A barra do Android aparece em cima e embaixo, menos durante os vídeos.",
+  "protecaoMostrarBarra": "Mostrar a barra do Android",
+  "protecaoEsconderBarra": "Esconder a barra do Android",
+  "protecaoLimiteDoVolume": "Limite do volume: {limite}%",
+  "@protecaoLimiteDoVolume": {
+    "placeholders": {
+      "limite": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoFoneDeOuvido": "Com fone de ouvido, vale um limite mais baixo.",
+  "comumCancelar": "Cancelar",
+  "comumListaDe2": "{a} e {b}",
+  "@comumListaDe2": {
+    "placeholders": {
+      "a": {
+        "type": "Object"
+      },
+      "b": {
+        "type": "Object"
+      }
+    }
+  },
+  "comumListaDe3": "{a}, {b} e {c}",
+  "@comumListaDe3": {
+    "placeholders": {
+      "a": {
+        "type": "Object"
+      },
+      "b": {
+        "type": "Object"
+      },
+      "c": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoNomeTelaInicial": "tela inicial",
+  "protecaoNomeTrava": "trava",
+  "protecaoNomeVolume": "volume",
+  "protecaoTudoLigado": "Tudo ligado",
+  "protecaoLigadasDe": "{ligadas} de {total} ligadas",
+  "@protecaoLigadasDe": {
+    "placeholders": {
+      "ligadas": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoSubtituloNenhuma": "Para o aparelho que fica com a criança",
+  "protecaoSubtituloTodas": "Tudo ligado neste aparelho",
+  "protecaoSubtituloAlgumas": "{ligadas} de {total} proteções ligadas",
+  "@protecaoSubtituloAlgumas": {
+    "placeholders": {
+      "ligadas": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaCopiado": "Copiado. Cole na área de pais do outro aparelho.",
+  "trocaParteCopiada": "Parte {parte} copiada. Cole ela lá antes de vir buscar a próxima.",
+  "@trocaParteCopiada": {
+    "placeholders": {
+      "parte": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaNaoSalvou": "Não deu para salvar o arquivo ({erro}). Copiar e colar continua funcionando.",
+  "@trocaNaoSalvou": {
+    "placeholders": {
+      "erro": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaSalvo": "Salvo: {arquivo}. No outro aparelho, abra Receber e escolha o arquivo. Pelo computador: adb pull {caminho}",
+  "@trocaSalvo": {
+    "placeholders": {
+      "arquivo": {
+        "type": "Object"
+      },
+      "caminho": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaParteRecebida": "Parte {parte} de {total} recebida. Falta colar: {faltando}.",
+  "@trocaParteRecebida": {
+    "placeholders": {
+      "parte": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      },
+      "faltando": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaParteRecebidaRepetida": "Parte {parte} de {total} recebida (essa já tinha vindo). Falta colar: {faltando}.",
+  "@trocaParteRecebidaRepetida": {
+    "placeholders": {
+      "parte": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      },
+      "faltando": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaArquivoEhParte": "{arquivo} é só a parte {parte} de {total} — partes são para colar na TV. Use o arquivo que o \"Salvar arquivo\" gera, que vem inteiro.",
+  "@trocaArquivoEhParte": {
+    "placeholders": {
+      "arquivo": {
+        "type": "Object"
+      },
+      "parte": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaArquivoDescartado": "Arquivo descartado. Nada foi gravado.",
+  "trocaColagemDescartada": "Colagem descartada. Nada foi gravado.",
+  "trocaNadaMudou": "Nada mudou: este aparelho já estava em dia com esse arquivo.",
+  "trocaItensEntraram": "{n, plural, =1{Pronto. 1 item entrou no catálogo deste aparelho.} other{Pronto. {n} itens entraram no catálogo deste aparelho.}}",
+  "@trocaItensEntraram": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trocaEnviarParaOutro": "Enviar para outro aparelho",
+  "trocaVaiNesteTexto": "Vai neste texto",
+  "trocaCopieECole": "Copie o texto e cole na área de pais do outro aparelho.",
+  "trocaCatalogoGrande": "O catálogo é grande, então saiu em {n} partes. Copie e cole UMA de cada vez — o outro aparelho vai dizendo o que falta.",
+  "@trocaCatalogoGrande": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaCopiarTexto": "Copiar o texto",
+  "trocaCopiarParte": "Copiar a parte {parte} de {total}",
+  "@trocaCopiarParte": {
+    "placeholders": {
+      "parte": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaProximaParte": "Próxima parte",
+  "trocaSalvarArquivo": "Salvar arquivo",
+  "trocaReceberDeOutro": "Receber de outro aparelho",
+  "trocaColeAqui": "Cole aqui o texto que o outro aparelho gerou. Na TV, abra o campo e leia o QR com o celular: dá para colar de lá.",
+  "trocaColarCatalogo": "Colar o catálogo",
+  "trocaConferir": "Conferir",
+  "trocaImportar": "Importar",
+  "trocaIstoVaiEntrar": "Isto é o que vai entrar neste aparelho",
+  "trocaLinhasDeFora": "{n, plural, =1{1 linha ficou de fora:} other{{n} linhas ficaram de fora:}}",
+  "@trocaLinhasDeFora": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trocaEMais": "e mais {n}…",
+  "@trocaEMais": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaOuAbraArquivo": "Ou abra um arquivo deste aparelho",
+  "trocaNenhumArquivo": "Nenhum arquivo ainda. Pelo computador: adb push burrow-AAAA-MM-DD.txt {pasta}/",
+  "@trocaNenhumArquivo": {
+    "placeholders": {
+      "pasta": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaBytes": "{n} bytes",
+  "@trocaBytes": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaArquivoDeTexto": "Arquivo de texto",
+  "trocaNadaAinda": "Nada ainda.",
+  "comumAgoraNao": "Agora não",
+  "driveNadaMudou": "Nada mudou: este aparelho continua sem sincronizar.",
+  "driveDesconectado": "Desconectado. O catálogo deste aparelho e o do Drive continuam como estavam; os outros aparelhos seguem sincronizando.",
+  "driveExplicacao": "Sincroniza sozinho: o que você libera no seu celular aparece no tablet da criança em poucos minutos. Fica numa pasta escondida do seu Google Drive, que só o {app} abre. O PIN não vai junto.",
+  "@driveExplicacao": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveConectando": "Conectando…",
+  "driveConectar": "Conectar ao Google",
+  "drivePrecisaDeVoce": "Precisa de você",
+  "driveLigado": "Ligado",
+  "driveComProblema": "Com problema",
+  "driveConectarDeNovo": "Conectar de novo",
+  "driveDesconectar": "Desconectar",
+  "driveConecteOsOutros": "Conecte os outros aparelhos com a mesma conta. A Fire TV não tem os serviços do Google: para ela, use o arquivo de texto, aqui embaixo.",
+  "driveJaTemCatalogo": "Já tem um catálogo no Drive",
+  "driveJuntarPergunta": "A conta {email} já guarda um catálogo do {app}. Juntar com o deste aparelho? O que só existe aqui sobe para o Drive, o que só existe lá chega aqui, e nada é apagado.",
+  "@driveJuntarPergunta": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveJuntarPerguntaGravado": "A conta {email} já guarda um catálogo do {app}, gravado {quando}. Juntar com o deste aparelho? O que só existe aqui sobe para o Drive, o que só existe lá chega aqui, e nada é apagado.",
+  "@driveJuntarPerguntaGravado": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      },
+      "quando": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveJuntar": "Juntar",
+  "driveConectadoComo": "Conectado como {email}.",
+  "@driveConectadoComo": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveSincronizando": "Sincronizando…",
+  "driveEmDia": "Em dia {quando}.",
+  "@driveEmDia": {
+    "placeholders": {
+      "quando": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveSemInternet": "Sem internet agora; o {app} tenta de novo sozinho.",
+  "@driveSemInternet": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveReconectar": "O Google pediu para conectar de novo. Até lá, este aparelho não recebe nem envia mudanças.",
+  "driveContaDiferente": "O Google respondeu com outra conta, e não com {email}. Conecte de novo escolhendo essa conta.",
+  "@driveContaDiferente": {
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveCheio": "O seu Google Drive está sem espaço. Libere espaço e toque em \"Atualizar agora\".",
+  "driveLimite": "O Google pediu uma pausa; o {app} tenta de novo em alguns minutos.",
+  "@driveLimite": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveAtualizarApp": "Outro aparelho usa uma versão mais nova do {app}. Atualize o app neste aparelho para continuar sincronizando.",
+  "@driveAtualizarApp": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveFalha": "Não deu para sincronizar agora. O {app} tenta de novo em alguns minutos.",
+  "@driveFalha": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveFalhaDetalhe": "Não deu para sincronizar agora ({detalhe}). O {app} tenta de novo em alguns minutos.",
+  "@driveFalhaDetalhe": {
+    "placeholders": {
+      "detalhe": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveRecusouApp": "O Google recusou este app (falta a configuração do {app} no Google Cloud). Nada foi enviado.",
+  "@driveRecusouApp": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveConexaoNaoTerminou": "A conexão com o Google não terminou, e nada foi enviado. Toque em \"Conectar ao Google\" para tentar de novo.",
+  "driveSemInternetTente": "Sem internet agora. Conecte o aparelho e tente de novo.",
+  "driveCatalogoMaisNovo": "O catálogo do seu Drive veio de uma versão mais nova do {app}. Atualize o app e tente de novo.",
+  "@driveCatalogoMaisNovo": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveCheioTente": "O seu Google Drive está sem espaço. Libere espaço e tente de novo.",
+  "driveNaoDeuParaFalar": "Não deu para falar com o Google Drive agora. Tente de novo.",
+  "driveQuandoHoje": "às {hora}",
+  "@driveQuandoHoje": {
+    "placeholders": {
+      "hora": {
+        "type": "Object"
+      }
+    }
+  },
+  "driveQuandoOutroDia": "em {dia}/{mes} às {hora}",
+  "@driveQuandoOutroDia": {
+    "placeholders": {
+      "dia": {
+        "type": "Object"
+      },
+      "mes": {
+        "type": "Object"
+      },
+      "hora": {
+        "type": "Object"
+      }
+    }
+  },
+  "comumVoltar": "Voltar",
+  "comumDiaEMes": "{dia}/{mes}",
+  "@comumDiaEMes": {
+    "placeholders": {
+      "dia": {
+        "type": "Object"
+      },
+      "mes": {
+        "type": "Object"
+      }
+    }
+  },
+  "diaDomingo": "domingo",
+  "diaSegunda": "segunda",
+  "diaTerca": "terça",
+  "diaQuarta": "quarta",
+  "diaQuinta": "quinta",
+  "diaSexta": "sexta",
+  "diaSabado": "sábado",
+  "diaSiglaDomingo": "dom",
+  "diaSiglaSegunda": "seg",
+  "diaSiglaTerca": "ter",
+  "diaSiglaQuarta": "qua",
+  "diaSiglaQuinta": "qui",
+  "diaSiglaSexta": "sex",
+  "diaSiglaSabado": "sáb",
+  "homeSeloVoltou": "Voltou!",
+  "rodizioPrateleiraTrocada": "Prateleira trocada.",
+  "rodizioTitulo": "Rodízio — {categoria}",
+  "@rodizioTitulo": {
+    "placeholders": {
+      "categoria": {
+        "type": "Object"
+      }
+    }
+  },
+  "rodizioExplicacao": "Poucos vídeos à vista por vez. Os outros descansam e voltam semanas depois, com a etiqueta \"{etiqueta}\" — como no rodízio de brinquedos.",
+  "@rodizioExplicacao": {
+    "placeholders": {
+      "etiqueta": {
+        "type": "Object"
+      }
+    }
+  },
+  "rodizioMostrarPoucos": "Mostrar poucos de cada vez",
+  "rodizioQuantosAVista": "Quantos à vista",
+  "rodizioTrocarToda": "Trocar toda",
+  "rodizioResumoGirando": "{aVista} na prateleira esta semana · {guardados} guardados · próxima troca {dia}, {data}",
+  "@rodizioResumoGirando": {
+    "placeholders": {
+      "aVista": {
+        "type": "Object"
+      },
+      "guardados": {
+        "type": "Object"
+      },
+      "dia": {
+        "type": "Object"
+      },
+      "data": {
+        "type": "Object"
+      }
+    }
+  },
+  "rodizioResumoParado": "{n, plural, =1{Tem 1 vídeo liberado — o rodízio começa quando passar de {porVez}.} other{Tem {n} vídeos liberados — o rodízio começa quando passar de {porVez}.}}",
+  "@rodizioResumoParado": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "porVez": {
+        "type": "Object"
+      }
+    }
+  },
+  "rodizioTrocarAgora": "Trocar agora",
+  "rodizioCategoriaVazia": "Esta categoria ainda não tem vídeos.",
+  "rodizioNaoLiberado": "não liberado — fora do rodízio",
+  "rodizioAVista": "à vista",
+  "rodizioVoltouEstaSemana": "voltou esta semana",
+  "rodizioNovo": "novo, à vista por uns dias",
+  "rodizioGuardadoProximaTroca": "guardado — volta na próxima troca",
+  "rodizioGuardadoSemanas": "guardado — volta em {semanas} semanas",
+  "@rodizioGuardadoSemanas": {
+    "placeholders": {
+      "semanas": {
+        "type": "Object"
+      }
+    }
+  },
+  "rodizioGuardado": "guardado",
+  "tempoNenhumPerfil": "Nenhum perfil ainda. Crie um em Perfis para poder combinar o tempo dele.",
+  "tempoExplicacao": "O tempo conta enquanto o vídeo está rodando de verdade — pausa e menu não contam. Dois minutos antes de acabar aparece um aviso por cima do vídeo; quando acaba, ele para na hora e só volta com o PIN. A pausa depois de alguns vídeos não tranca nada: só encerra a sequência e devolve a criança à tela inicial.",
+  "tempoPorDia": "Por dia",
+  "tempoMinutos": "{n} min",
+  "@tempoMinutos": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "tempoHorario": "Horário",
+  "tempoTirarHorario": "Tirar horário",
+  "tempoPorHorario": "Pôr horário",
+  "tempoComeca": "Começa",
+  "tempoTermina": "Termina",
+  "tempoHora": "{hora}h",
+  "@tempoHora": {
+    "placeholders": {
+      "hora": {
+        "type": "Object"
+      }
+    }
+  },
+  "tempoAtravessaMeiaNoite": "Essa faixa atravessa a meia-noite: vale das {inicio}h até as {fim}h do dia seguinte.",
+  "@tempoAtravessaMeiaNoite": {
+    "placeholders": {
+      "inicio": {
+        "type": "Object"
+      },
+      "fim": {
+        "type": "Object"
+      }
+    }
+  },
+  "tempoPausaApos": "Pausa após",
+  "tempoVideos": "{n, plural, =1{1 vídeo} other{{n} vídeos}}",
+  "@tempoVideos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tempoAssistiuHoje": "assistiu {usados} min hoje",
+  "@tempoAssistiuHoje": {
+    "placeholders": {
+      "usados": {
+        "type": "Object"
+      }
+    }
+  },
+  "tempoUsouHoje": "usou {usados} min hoje",
+  "@tempoUsouHoje": {
+    "placeholders": {
+      "usados": {
+        "type": "Object"
+      }
+    }
+  },
+  "tempoAssistiuDeHoje": "assistiu {usados} de {total} min hoje",
+  "@tempoAssistiuDeHoje": {
+    "placeholders": {
+      "usados": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "tempoUsouDeHoje": "usou {usados} de {total} min hoje",
+  "@tempoUsouDeHoje": {
+    "placeholders": {
+      "usados": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "tempoEmJogos": "({n} em jogos)",
+  "@tempoEmJogos": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "tempoExtrasLiberados": "+{n} min liberados",
+  "@tempoExtrasLiberados": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "historicoNenhumPerfil": "Nenhum perfil ainda. Crie um em Perfis.",
+  "historicoNadaAssistido": "Nada assistido neste aparelho nos últimos 7 dias.",
+  "historicoSoNesteAparelho": "Mostra só o que foi assistido neste aparelho. O histórico não vai junto no arquivo de texto.",
+  "historicoHoje": "Hoje",
+  "historicoOntem": "Ontem",
+  "historicoDiaDaSemana": "{dia}, {data}",
+  "@historicoDiaDaSemana": {
+    "placeholders": {
+      "dia": {
+        "type": "Object"
+      },
+      "data": {
+        "type": "Object"
+      }
+    }
+  },
+  "historicoMenosDeUmMinuto": "menos de 1 min",
+  "historicoHorasEMinutos": "{h}h{m}",
+  "@historicoHorasEMinutos": {
+    "placeholders": {
+      "h": {
+        "type": "Object"
+      },
+      "m": {
+        "type": "Object"
+      }
+    }
+  },
+  "historicoAteOFim": "até o fim",
+  "historicoBloqueadoDepois": "bloqueado depois",
+  "seletorBotaoPais": "Pais",
+  "tutorialPinCriado": "PIN criado!",
+  "tutorialPinCriadoTexto": "É com ele que você volta aqui. Sem o PIN, ninguém entra.",
+  "tutorialAreaTrancada": "A área dos pais fica trancada pelo PIN. Sem ele, ninguém entra.",
+  "tutorialProcurePais": "Procure \"{pais}\" na tela de escolher perfil",
+  "@tutorialProcurePais": {
+    "placeholders": {
+      "pais": {
+        "type": "Object"
+      }
+    }
+  },
+  "tutorialProcurePaisTexto": "Fica ao lado dos perfis das crianças. Na TV, navegue até ele com as setas e aperte OK.",
+  "tutorialDigiteOPinCriado": "Digite o PIN que você acabou de criar",
+  "tutorialDigiteOPin": "Digite o PIN",
+  "tutorialPortaVisivel": "A porta é visível de propósito, para você achá-la de longe. Quem tranca é o PIN.",
+  "tutorialColeOsLinks": "Lá dentro, cole os links dos vídeos",
+  "tutorialColeOsLinksTexto": "Pode colar vários de uma vez, separados por ponto-e-vírgula ( ; ) ou um por linha. O app confere sozinho se cada vídeo toca e libera para as crianças.",
+  "tutorialCompartilhe": "Achou um vídeo bom no YouTube? Compartilhe",
+  "tutorialCompartilheTexto": "Toque em Compartilhar e escolha o {app}. O link espera em \"Recebidos\" e só aparece para as crianças quando você liberar.",
+  "@tutorialCompartilheTexto": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "tutorialAProvaDeCrianca": "Deixe o aparelho à prova de criança",
+  "tutorialAProvaDeCriancaTexto": "Na área dos pais, aba Este aparelho: o {app} vira a tela inicial, tranca a saída do app e segura o volume. Vale para o aparelho que fica com a criança, não para o seu.",
+  "@tutorialAProvaDeCriancaTexto": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "tutorialEntendi": "Entendi",
+  "categoriasDesteVideo": "Categorias deste vídeo",
+  "categoriasNenhuma": "Nenhuma categoria ainda. Crie a primeira aí em cima.",
+  "categoriasNova": "Nova categoria",
+  "categoriasNomeDica": "Nome (ex.: Música)",
+  "categoriasCriar": "Criar",
+  "categoriasVazia": "Vazia",
+  "categoriasRodizioPorVez": "rodízio de {n} por vez",
+  "@categoriasRodizioPorVez": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "categoriasTirar": "Tirar",
+  "categoriasPorAqui": "Pôr aqui",
+  "categoriasRodizio": "Rodízio",
+  "categoriasRemover": "Remover",
+  "perfisEscrevaONome": "Escreva o nome da criança antes de criar.",
+  "perfisNenhum": "Nenhum perfil ainda. Crie o primeiro aí em cima.",
+  "perfisRemoverExplicacao": "Remover tira o perfil da tela de escolha. Os vídeos liberados continuam valendo para os outros perfis.",
+  "perfisNovo": "Novo perfil",
+  "perfisNomeDaCrianca": "Nome da criança",
+  "perfisCor": "Cor",
+  "perfisTemCerteza": "Tem certeza?",
+  "perfisSimRemover": "Sim, remover",
+  "seletorPinMaisTempo": "PIN para liberar mais tempo",
+  "seletorNenhumPerfil": "Nenhum perfil cadastrado ainda",
+  "seletorQuemVaiAssistir": "Quem vai assistir hoje?",
+  "seletorResponsavel": "Responsável: toque no cadeado ({pais}) para adicionar vídeos e criar os perfis. Você vai criar um PIN na primeira vez.",
+  "@seletorResponsavel": {
+    "placeholders": {
+      "pais": {
+        "type": "Object"
+      }
+    }
+  },
+  "bloqueioForaDoDia": "Hoje não é dia de assistir",
+  "bloqueioForaDaJanela": "Agora não é hora de assistir",
+  "bloqueioAcabouOTempo": "Acabou o tempo de hoje",
+  "bloqueioVoltaNoDia": "{nome} pode voltar no dia combinado.",
+  "@bloqueioVoltaNoDia": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "bloqueioVoltaNoHorario": "{nome} pode voltar no horário combinado.",
+  "@bloqueioVoltaNoHorario": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "bloqueioJaAssistiuTudo": "{nome} já assistiu tudo o que dava hoje.",
+  "@bloqueioJaAssistiuTudo": {
+    "placeholders": {
+      "nome": {
+        "type": "Object"
+      }
+    }
+  },
+  "bloqueioMaisTempo": "Mais tempo",
+  "homeJogos": "Jogos",
+  "homeCameraEFotos": "Câmera e fotos",
+  "homeBuscar": "Buscar",
+  "homeTemas": "Temas",
+  "homeProcurarDica": "Procurar desenhos, músicas...",
+  "homeFecharBusca": "Fechar a busca",
+  "homeNadaEncontrado": "Nada encontrado — tenta procurar outra coisa!",
+  "homeResultados": "Resultados",
+  "homeContinuarAssistindo": "Continuar assistindo",
+  "homeEscolhidosPraVoce": "Escolhidos pra você",
+  "homeSemVideo": "Ainda não tem vídeo aqui.",
+  "homePecaAdicionar": "Peça pra um responsável adicionar!",
+  "homeFotos": "Fotos",
+  "appsExplicacao": "Os apps marcados aparecem na home da criança: a câmera e a galeria em \"{fotos}\", o resto em \"{jogos}\". Eles abrem por cima do {app}, e o botão de início traz a criança de volta. A escolha vale só para este aparelho.",
+  "@appsExplicacao": {
+    "placeholders": {
+      "fotos": {
+        "type": "Object"
+      },
+      "jogos": {
+        "type": "Object"
+      },
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "appsTravaLigada": "A trava no {app} está ligada: com ela, o Android não deixa outro app abrir, e os apps ficam escondidos da criança até você desligar a trava nos ajustes.",
+  "@appsTravaLigada": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "appsNenhumPerfil": "Nenhum perfil ainda. Crie um em Perfis para escolher os apps dele.",
+  "appsNenhumApp": "Não achei apps neste aparelho além dos que só os pais usam, como a Play Store e os ajustes do Android.",
+  "appsEm": "Em {secao}",
+  "@appsEm": {
+    "placeholders": {
+      "secao": {
+        "type": "Object"
+      }
+    }
+  },
+  "appsEscondido": "Escondido",
+  "temaArcoIris": "Arco-íris",
+  "temaGatinhos": "Gatinhos",
+  "temaCachorrinhos": "Cachorrinhos",
+  "temaBosque": "Bosque",
+  "temaFundoDoMar": "Fundo do mar",
+  "temaEspaco": "Espaço",
+  "temaDinossauros": "Dinossauros",
+  "temaMonsterTrucks": "Monster trucks",
+  "temaObras": "Obras",
+  "temaTrenzinho": "Trenzinho",
+  "temaCorrida": "Corrida",
+  "temaDoces": "Terra dos doces",
+  "temaBale": "Balé",
+  "temaCasaNaArvore": "Casa na árvore",
+  "temaAurora": "Neve",
+  "temaSavana": "Savana",
+  "temaCidade": "Cidade",
+  "temaBorboletas": "Borboletas",
+  "temaCampo": "Campo",
+  "temaEstradinha": "Estradinha",
+  "temaAmanhecer": "Amanhecer",
+  "temaCeuDeBolinhas": "Céu de bolinhas",
+  "temaJardim": "Jardim",
+  "temaOficina": "Oficina",
+  "temaJanela": "Noite na janela",
+  "temaNeon": "Neon",
+  "temaOndasRosa": "Ondas rosa",
+  "temaOndasAzuis": "Ondas azuis",
+  "temasPinParaFoto": "PIN para usar uma foto",
+  "temasEscolhaOFundo": "Escolha o seu fundo",
+  "temasMinhaFoto": "Minha foto",
+  "temasFoto": "Foto",
+  "temasOutraFoto": "Outra foto",
+  "pinMuitasTentativas": "Muitas tentativas. Espere {segundos}s.",
+  "@pinMuitasTentativas": {
+    "placeholders": {
+      "segundos": {
+        "type": "Object"
+      }
+    }
+  },
+  "pinIncorreto": "PIN incorreto.",
+  "pinEsqueci": "Esqueci o PIN",
+  "todosAppsNaoAbriu": "O Android não abriu {app}. Ele pode ter sido desinstalado.",
+  "@todosAppsNaoAbriu": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "todosAppsExplicacao": "Os apps abrem por cima do {app} e não ficam nos apps recentes, para a criança não achar depois. Para voltar, use o botão de início.",
+  "@todosAppsExplicacao": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "todosAppsNenhum": "Não achei outros apps neste aparelho.",
+  "todosAppsNesteAparelho": "Neste aparelho",
+  "playerFaltamMinutos": "{n, plural, =1{Falta 1 minutinho} other{Faltam {n} minutinhos}}",
+  "@playerFaltamMinutos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "playerHoraDeUmaPausa": "Hora de uma pausa",
+  "pinCrie": "Crie um PIN de 4 dígitos",
+  "pinConfirme": "Digite de novo para confirmar",
+  "pinQuantoE": "Só pra confirmar: quanto é {a} + {b}?",
+  "@pinQuantoE": {
+    "placeholders": {
+      "a": {
+        "type": "Object"
+      },
+      "b": {
+        "type": "Object"
+      }
+    }
+  },
+  "pinNaoFoiEssa": "Não foi essa — tenta de novo.",
+  "adicionarA": "Adicionar a {categoria}",
+  "@adicionarA": {
+    "placeholders": {
+      "categoria": {
+        "type": "Object"
+      }
+    }
+  },
+  "adicionarSemCategoria": "Vídeos que ainda não estão em nenhuma categoria",
+  "adicionarDesmarcarTodos": "Desmarcar todos",
+  "adicionarMarcarTodos": "Marcar todos",
+  "adicionarContagem": "Adicionar ({n})",
+  "@adicionarContagem": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "adicionarTodosJaEstao": "Todos os vídeos aprovados já estão em alguma categoria.",
+  "marcaSlogan": "Só os vídeos que você escolheu.",
+  "pausaPinParaTirar": "PIN para tirar a pausa",
+  "pausaHora": "Hora de uma pausa!",
+  "pausaOsPaisPediram": "Os pais pediram uma pausinha.",
+  "pausaSegureParaTirar": "{pais}: segure para tirar a pausa com o PIN",
+  "@pausaSegureParaTirar": {
+    "placeholders": {
+      "pais": {
+        "type": "Object"
+      }
+    }
+  },
+  "travaTravando": "Travando…",
+  "travaConfirmeNoAndroid": "Confirme na pergunta do Android",
+  "travaTravadoNo": "Travado no {app}!",
+  "@travaTravadoNo": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "travaParaDestravar": "Para destravar: o mesmo gesto e o PIN",
+  "travaDestravado": "Destravado!",
+  "travaSenhaDeTela": "Se o Android pedir, digite a senha de tela",
+  "travaPinParaDestravar": "PIN para destravar",
+  "preVooOk": "Carregou em cue e aceita incorporação.",
+  "preVooNaoConfirmou": "Não confirmou em {segundos}s. Costuma ser restrição de idade, que não dispara erro — o player apenas fica parado.",
+  "@preVooNaoConfirmou": {
+    "placeholders": {
+      "segundos": {
+        "type": "Object"
+      }
+    }
+  },
+  "preVooNaoComecou": "Não começou a tocar em {segundos}s. Costuma ser restrição de idade ou rede lenta.",
+  "@preVooNaoComecou": {
+    "placeholders": {
+      "segundos": {
+        "type": "Object"
+      }
+    }
+  },
+  "preVooErro2": "Parâmetro inválido (2): o id não tem 11 caracteres válidos.",
+  "preVooErro5": "Erro do player HTML5 (5). Inconclusivo — vale um retry.",
+  "preVooErro100": "Vídeo inexistente ou privado (100).",
+  "preVooErro105": "Vídeo não encontrado (105).",
+  "preVooErro101": "O dono desativou a incorporação (101).",
+  "preVooErro150": "Incorporação recusada (150). Pode ser bloqueio do dono ou id inexistente — confira o resultado do oEmbed.",
+  "preVooErro152": "O dono desativou a incorporação (152).",
+  "preVooErroDesconhecido": "Código de erro não reconhecido. Inconclusivo.",
+  "aptidaoOk": "Toca",
+  "aptidaoSemEmbed": "Só no YouTube",
+  "aptidaoIndisponivel": "Indisponível",
+  "aptidaoNaoVerificado": "Não verificado",
+  "playerPecaAdulto": "Peça para um adulto apertar OK",
+  "playerIndisponivel": "Esse vídeo não está disponível",
+  "playerASeguir": "A seguir",
+  "playerSemMaisVideos": "Não há mais vídeos por aqui",
+  "playerCortadoEm": "cortado em {ponto} de {duracao} — a grade do YouTube nunca foi desenhada",
+  "@playerCortadoEm": {
+    "placeholders": {
+      "ponto": {
+        "type": "Object"
+      },
+      "duracao": {
+        "type": "Object"
+      }
+    }
+  },
+  "playerVerDeNovo": "Ver de novo",
+  "playerTocar": "Tocar",
+  "resumoPerfis": "{n, plural, =1{1 perfil} other{{n} perfis}}",
+  "@resumoPerfis": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resumoCategorias": "{n, plural, =1{1 categoria} other{{n} categorias}}",
+  "@resumoCategorias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resumoAprovados": "{n} aprovados",
+  "@resumoAprovados": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "resumoBloqueados": "{n} bloqueados",
+  "@resumoBloqueados": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "resumoEsperandoRevisao": "{n} esperando revisão",
+  "@resumoEsperandoRevisao": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "resumoFontes": "{n, plural, =1{1 canal ou playlist cadastrado} other{{n} canais e playlists cadastrados}}",
+  "@resumoFontes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resumoRemocoes": "{n, plural, =1{1 remoção — coisas retiradas no outro aparelho, que vão sumir também aqui} other{{n} remoções — coisas retiradas no outro aparelho, que vão sumir também aqui}}",
+  "@resumoRemocoes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resumoSemLimite": "sem limite de tempo",
+  "resumoMinutosPorDia": "{n} min/dia",
+  "@resumoMinutosPorDia": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "resumoDasAs": "das {inicio}h às {fim}h",
+  "@resumoDasAs": {
+    "placeholders": {
+      "inicio": {
+        "type": "Object"
+      },
+      "fim": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaRecusaLinha": "linha {linha} — {motivo}",
+  "@trocaRecusaLinha": {
+    "placeholders": {
+      "linha": {
+        "type": "Object"
+      },
+      "motivo": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaTextoGrandeDemais": "texto grande demais",
+  "trocaNaoVeioNada": "não veio nada",
+  "trocaLinhasDemais": "linhas demais",
+  "trocaParteIncompleta": "a parte {parte} chegou incompleta ou alterada. Cole ela de novo, do começo ao fim.",
+  "@trocaParteIncompleta": {
+    "placeholders": {
+      "parte": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaParteDeOutraExportacao": "esta parte é de outra exportação. Use as partes de uma exportação só, ou comece de novo.",
+  "trocaParteNaoCombina": "esta parte não combina com as que já foram coladas.",
+  "trocaAindaFaltamPartes": "ainda faltam partes",
+  "trocaRegistrosNaoBatem": "o arquivo diz ter {registros} registros e chegaram {chegaram}. Recomece a colagem.",
+  "@trocaRegistrosNaoBatem": {
+    "placeholders": {
+      "registros": {
+        "type": "Object"
+      },
+      "chegaram": {
+        "type": "Object"
+      }
+    }
+  },
+  "trocaConjuntoNaoConfere": "o conjunto não confere. Recomece a colagem, ou exporte de novo.",
+  "trocaArquivoGrandeDemais": "o arquivo é grande demais para um catálogo",
+  "trocaArquivoNaoETexto": "o arquivo não é texto. Ele foi salvo por este app?",
+  "trocaArquivoNaoAbriu": "não deu para abrir o arquivo. Ele ainda está na pasta?",
+  "trocaLinhaApontaPara": "{tipo, select, video{uma linha aponta para vídeo que não veio no arquivo nem existe aqui} categoria{uma linha aponta para categoria que não veio no arquivo nem existe aqui} fonte{uma linha aponta para fonte que não veio no arquivo nem existe aqui} perfil{uma linha aponta para perfil que não veio no arquivo nem existe aqui} other{uma linha aponta para algo que não veio no arquivo nem existe aqui}}",
+  "@trocaLinhaApontaPara": {
+    "placeholders": {
+      "tipo": {
+        "type": "String"
+      }
+    }
+  },
+  "trocaOrigemNaoExiste": "um vídeo veio marcado com uma origem que não existe aqui; ele entra sem a origem",
+  "driveMuitasMudancas": "Muitas mudanças ao mesmo tempo em outro aparelho. Tentando de novo daqui a pouco.",
+  "formatoLinhaLonga": "linha longa demais ({n} caracteres)",
+  "@formatoLinhaLonga": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "formatoJsonInvalido": "não é JSON válido: {erro}",
+  "@formatoJsonInvalido": {
+    "placeholders": {
+      "erro": {
+        "type": "Object"
+      }
+    }
+  },
+  "formatoEsperavaObjeto": "esperava um objeto JSON",
+  "formatoFaltaTipo": "falta o campo \"t\" dizendo o tipo da linha",
+  "formatoTipoDesconhecido": "tipo de linha desconhecido: \"{tipo}\"",
+  "@formatoTipoDesconhecido": {
+    "placeholders": {
+      "tipo": {
+        "type": "Object"
+      }
+    }
+  },
+  "formatoCabecalhoLongo": "cabeçalho longo demais",
+  "formatoPrimeiraLinhaNaoEJson": "a primeira linha não é JSON. O texto começou no lugar certo?",
+  "formatoCabecalhoNaoEObjeto": "o cabeçalho não é um objeto JSON",
+  "formatoDesconhecido": "formato desconhecido: {formato}",
+  "@formatoDesconhecido": {
+    "placeholders": {
+      "formato": {
+        "type": "Object"
+      }
+    }
+  },
+  "formatoCabecalhoSem": "cabeçalho sem \"{campo}\" válido",
+  "@formatoCabecalhoSem": {
+    "placeholders": {
+      "campo": {
+        "type": "Object"
+      }
+    }
+  },
+  "formatoVersaoMaisNova": "arquivo de uma versão mais nova do app (esquema {esquema}, este aparelho lê até {local}). Atualize o app.",
+  "@formatoVersaoMaisNova": {
+    "placeholders": {
+      "esquema": {
+        "type": "Object"
+      },
+      "local": {
+        "type": "Object"
+      }
+    }
+  },
+  "formatoNumeracaoInvalida": "numeração de partes inválida",
+  "formatoParteSemLote": "parte sem \"lote\": não dá para saber de qual exportação ela veio",
+  "formatoParteSem": "parte sem \"{campo}\"",
+  "@formatoParteSem": {
+    "placeholders": {
+      "campo": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorIdDeFonte": "\"{id}\" não é um id válido para fonte do tipo {tipo}",
+  "@validadorIdDeFonte": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      },
+      "tipo": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorCampo": "campo \"{campo}\": {problema}",
+  "@validadorCampo": {
+    "placeholders": {
+      "campo": {
+        "type": "Object"
+      },
+      "problema": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorFaltando": "faltando",
+  "validadorEsperavaTexto": "esperava texto",
+  "validadorVazio": "vazio",
+  "validadorPassaDe": "passa de {max} caracteres",
+  "@validadorPassaDe": {
+    "placeholders": {
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorNaoParece": "não parece {oQueEra}: \"{valor}\"",
+  "@validadorNaoParece": {
+    "placeholders": {
+      "oQueEra": {
+        "type": "Object"
+      },
+      "valor": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorIdDeVideo": "um id de vídeo do YouTube",
+  "validadorIdDeCanal": "id de canal",
+  "validadorUmTema": "um tema",
+  "validadorNomeDeFoto": "o nome de uma foto",
+  "validadorEsperavaInteiro": "esperava um número inteiro",
+  "validadorForaDaFaixa": "fora da faixa {min}…{max}",
+  "@validadorForaDaFaixa": {
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorEsperavaBooleano": "esperava true ou false",
+  "validadorValorDesconhecido": "valor desconhecido \"{valor}\"",
+  "@validadorValorDesconhecido": {
+    "placeholders": {
+      "valor": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorEsperavaData": "esperava uma data em texto",
+  "validadorDataIlegivel": "data ilegível \"{valor}\"",
+  "@validadorDataIlegivel": {
+    "placeholders": {
+      "valor": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorDataVelha": "data velha demais ({valor})",
+  "@validadorDataVelha": {
+    "placeholders": {
+      "valor": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorDataNoFuturo": "data no futuro ({valor})",
+  "@validadorDataNoFuturo": {
+    "placeholders": {
+      "valor": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorNaoEUrlDoYoutube": "não é um endereço https do YouTube",
+  "validadorEsperavaDias": "esperava uma lista de dias",
+  "validadorDiaInvalido": "dia inválido \"{dia}\" (0 = domingo, 6 = sábado)",
+  "@validadorDiaInvalido": {
+    "placeholders": {
+      "dia": {
+        "type": "Object"
+      }
+    }
+  },
+  "validadorDiasVazio": "lista de dias vazia",
+  "ingestaoSemConexao": "Não foi possível falar com o YouTube agora.",
+  "ingestaoExistePublico": "Existe e é público. Falta o pré-voo confirmar o embed.",
+  "ingestaoSemTitulo": "Sem título",
+  "ingestaoRespostaIlegivel": "O YouTube respondeu algo que não deu para ler.",
+  "ingestaoEmbedDesativado": "O dono desativou a incorporação deste vídeo.",
+  "ingestaoPrivadoOuApagado": "Vídeo privado ou apagado.",
+  "ingestaoInconclusivo": "O YouTube respondeu {status}. Inconclusivo — vale tentar de novo mais tarde.",
+  "@ingestaoInconclusivo": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "ingestaoNaoEraFeed": "A resposta não era um feed. O canal ou a playlist pode não existir mais.",
+  "ingestaoNaoEraFeedDoYoutube": "A resposta não era um feed do YouTube.",
+  "ingestaoFeedVazio": "O feed veio vazio — canal sem vídeos públicos, ou playlist sem itens.",
+  "ingestaoEhFonte": "É um canal ou playlist. Cadastre como fonte.",
+  "ingestaoVideoEPlaylist": "Esse link tem vídeo e playlist. Qual dos dois?",
+  "ingestaoTituloProvisorio": "Vídeo {id}",
+  "@ingestaoTituloProvisorio": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "ingestaoAoVivo": "Adicionado, mas é transmissão ao vivo — a duração muda e o conteúdo não passou por revisão antes de ir ao ar.",
+  "linkVazio": "Link vazio.",
+  "linkNaoParece": "Não parece um link.",
+  "linkHostDeFora": "{host} não é um endereço do YouTube.",
+  "@linkHostDeFora": {
+    "placeholders": {
+      "host": {
+        "type": "Object"
+      }
+    }
+  },
+  "linkSemVideo": "Link sem vídeo.",
+  "linkSemNada": "Link sem vídeo, playlist ou canal.",
+  "linkVideoSemId": "Link de vídeo sem o id.",
+  "linkSemId": "Link sem o id.",
+  "linkPlaylistSemId": "Link de playlist sem o id.",
+  "linkSemCanal": "Link sem o canal.",
+  "linkIdDeCanalInvalido": "\"{id}\" não é um id de canal.",
+  "@linkIdDeCanalInvalido": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "linkNaoReconhecido": "Não reconheci esse endereço do YouTube.",
+  "linkIdDeVideoInvalido": "\"{id}\" não é um id de vídeo.",
+  "@linkIdDeVideoInvalido": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "linkListaRecusada": "Não dá para usar {tipo, select, WL{a lista \"assistir mais tarde\", que muda sozinha} LL{a lista de vídeos curtidos, que muda sozinha} FL{a lista de favoritos, que muda sozinha} other{o mix gerado automaticamente pelo YouTube}}.",
+  "@linkListaRecusada": {
+    "placeholders": {
+      "tipo": {
+        "type": "String"
+      }
+    }
+  },
+  "recebidoAoVivo": "Transmissão ao vivo",
+  "recebidoVideo": "Vídeo",
+  "recebidoPlaylist": "Playlist inteira — os vídeos novos chegam em \"{secao}\"",
+  "@recebidoPlaylist": {
+    "placeholders": {
+      "secao": {
+        "type": "Object"
+      }
+    }
+  },
+  "recebidoCanal": "Canal inteiro — os vídeos novos chegam em \"{secao}\"",
+  "@recebidoCanal": {
+    "placeholders": {
+      "secao": {
+        "type": "Object"
+      }
+    }
+  },
+  "controleAparelhoSemNome": "Aparelho",
+  "historicoHoras": "{h}h",
+  "@historicoHoras": {
+    "placeholders": {
+      "h": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisAbaEsteAparelho": "Este aparelho",
+  "paisAbaEsteAparelhoDescricao": "O que protege este aparelho quando fica com a criança",
+  "paisListaParaAprovar": "Para aprovar",
+  "paisListaCanais": "Canais",
+  "paisListaPlaylists": "Playlists",
+  "paisNadaNesteAparelho": "Nada para proteger neste aparelho.",
+  "paisNadaParaAprovar": "Nada esperando você. O que você compartilhar do YouTube e o que chegar dos canais aparece aqui.",
+  "paisPlaylistsVazio": "Cole o link de uma playlist na caixa lá em cima para seguir. Os vídeos novos chegam em \"Para aprovar\".",
+  "paisAprovarTodos": "Aprovar todos ({n})",
+  "@paisAprovarTodos": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      }
+    }
+  },
+  "paisAprovadosContagem": "{n, plural, =1{1 vídeo liberado.} other{{n} vídeos liberados.}}",
+  "@paisAprovadosContagem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "paisNaoTocamContagem": "{n, plural, =1{1 não toca fora do YouTube e ficou em \"Não foi possível\".} other{{n} não tocam fora do YouTube e ficaram em \"Não foi possível\".}}",
+  "@paisNaoTocamContagem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "controlePorPertoCurto": "Pause ou mude o volume dos tablets daqui, sem levantar. Eles precisam estar perto: no mesmo Wi-Fi ou no roteador deste celular.",
+  "controleForaDeAlcance": "Fora de alcance",
+  "controleLiberarTablet": "Liberar",
+  "controleMais": "Mais",
+  "controleMenos": "Menos",
+  "controleOutroTablet": "Tem outro tablet na família? Pareie também.",
+  "criancasAdicionar": "Adicionar criança",
+  "criancasApps": "Apps",
+  "criancasGerenciar": "Adicionar ou remover crianças",
+  "criancasHistoricoDaCrianca": "O que assistiu",
+  "criancasNenhumaTitulo": "Nenhuma criança ainda",
+  "criancasNenhuma": "Crie o perfil de cada criança: cada uma ganha a tela dela, o tempo dela e o histórico dela.",
+  "criancasAppsLiberados": "{n, plural, =0{Nenhum liberado} =1{1 liberado} other{{n} liberados}}",
+  "@criancasAppsLiberados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "criancasTempoHoje": "{minutos} de {limite} min hoje",
+  "@criancasTempoHoje": {
+    "placeholders": {
+      "minutos": {
+        "type": "Object"
+      },
+      "limite": {
+        "type": "Object"
+      }
+    }
+  },
+  "criancasTempoSemLimite": "Sem limite · {minutos} min hoje",
+  "@criancasTempoSemLimite": {
+    "placeholders": {
+      "minutos": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoBeneficioApps": "Só abrem os apps que você liberar",
+  "protecaoBeneficioLoja": "Play Store e ajustes só com o seu PIN",
+  "protecaoBeneficioInicio": "O botão de início sempre volta para o {app}",
+  "@protecaoBeneficioInicio": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoBeneficioTempo": "O tempo nos jogos conta no limite do dia",
+  "protecaoEscondida": "Escondida",
+  "protecaoVisivel": "Visível",
+  "protecaoSoParaVoce": "Só para você",
+  "protecaoHeroiTitulo": "Transforme este aparelho num {app}",
+  "@protecaoHeroiTitulo": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoHeroiTituloLigada": "Este aparelho é um {app}",
+  "@protecaoHeroiTituloLigada": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoHeroiTexto": "Com o {app} como tela inicial, a criança só encontra o mundo que você montou para ela. Sair dele, só com você.",
+  "@protecaoHeroiTexto": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "protecaoHeroiTextoLigada": "A criança só encontra o que você liberou, e o {app} volta sozinho se ela tentar sair.",
+  "@protecaoHeroiTextoLigada": {
+    "placeholders": {
+      "app": {
+        "type": "Object"
+      }
+    }
+  },
+  "sincEmDia": "Em dia",
+  "sincSincronizar": "Sincronizar"
+}

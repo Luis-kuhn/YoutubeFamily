@@ -67,6 +67,7 @@ void main() {
     EstadoDoVideo estado = EstadoDoVideo.pendente,
     String? origem,
     Aptidao aptidao = Aptidao.naoVerificado,
+    bool liberadoSozinho = false,
   }) async {
     await banco
         .into(banco.videos)
@@ -88,6 +89,7 @@ void main() {
             videoId: id,
             estado: estado,
             origemFonteId: Value(origem),
+            liberadoSozinho: Value(liberadoSozinho),
             criadoEm: agora,
           ),
         );
@@ -138,6 +140,67 @@ void main() {
     );
   });
 
+  group('canal de confiança', () {
+    Future<Fonte> fonte() => (banco.select(
+      banco.fontes,
+    )..where((f) => f.id.equals('canal'))).getSingle();
+
+    test(
+      'o que chega sozinho vai para o pré-voo, não para a revisão',
+      () async {
+        await video('confiado', origem: 'canal', liberadoSozinho: true);
+        await video('revisar', origem: 'canal');
+
+        expect((await banco.pendentes('f1')).map((i) => i.video.id), [
+          'confiado',
+        ]);
+        expect((await banco.paraRevisar('f1')).map((i) => i.video.id), [
+          'revisar',
+        ]);
+      },
+    );
+
+    test('ligar não libera o que já esperava revisão', () async {
+      await video('esperando', origem: 'canal');
+
+      await banco.definirAutoAprovar('canal', true, agora: agora);
+
+      expect((await fonte()).autoAprovar, isTrue);
+      expect((await banco.paraRevisar('f1')).map((i) => i.video.id), [
+        'esperando',
+      ]);
+      expect(await banco.pendentes('f1'), isEmpty);
+    });
+
+    test(
+      'desligar devolve à revisão o que ainda não passou pelo pré-voo',
+      () async {
+        await banco.definirAutoAprovar('canal', true, agora: agora);
+        await video('travado', origem: 'canal', liberadoSozinho: true);
+        await video(
+          'ja-liberado',
+          origem: 'canal',
+          estado: EstadoDoVideo.aprovado,
+          aptidao: Aptidao.ok,
+          liberadoSozinho: true,
+        );
+
+        await banco.definirAutoAprovar('canal', false, agora: agora);
+
+        expect((await fonte()).autoAprovar, isFalse);
+        expect(await banco.pendentes('f1'), isEmpty);
+        expect((await banco.paraRevisar('f1')).map((i) => i.video.id), [
+          'travado',
+        ]);
+        // O que já chegou às crianças fica, e com a marca: é por ela que o
+        // pai acha, em "Liberados", o que entrou sem ele olhar.
+        final liberados = await banco.aprovados('f1');
+        expect(liberados.map((i) => i.video.id), ['ja-liberado']);
+        expect(liberados.single.permissao.liberadoSozinho, isTrue);
+      },
+    );
+  });
+
   group('parar de seguir', () {
     test(
       'some com o que esperava revisão e mantém o que foi liberado',
@@ -158,7 +221,7 @@ void main() {
           'liberado',
         ]);
         // Exclusão lógica: a fonte continua lá, marcada, para a exclusão
-        // poder viajar no "Levar junto".
+        // poder viajar no arquivo de texto.
         final fonte = await (banco.select(
           banco.fontes,
         )..where((f) => f.id.equals('canal'))).getSingle();

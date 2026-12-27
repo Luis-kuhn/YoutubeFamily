@@ -105,9 +105,10 @@ void main() {
       // `naoFoiPossivel` (que só olha SEM_EMBED/INDISPONIVEL) e invisível para
       // a criança (§8 exige aptidao OK).
       //
-      // É por isso que o caminho de importar NÃO usa `autoAprovar` e deixa o
-      // `Aprovador` promover: a promoção só acontece com o pré-voo OK, então
-      // esta combinação nunca é produzida. O teste guarda a razão.
+      // É por isso que nem o canal de confiança (`autoAprovar`) entra
+      // APROVADO: entra PENDENTE com `liberadoSozinho` e deixa o `Aprovador`
+      // promover. A promoção só acontece com o pré-voo OK, então esta
+      // combinação nunca é produzida. O teste guarda a razão.
       await semear(
         estado: EstadoDoVideo.aprovado,
         aptidao: Aptidao.naoVerificado,

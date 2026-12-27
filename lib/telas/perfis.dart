@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../dados/banco.dart';
 import '../kid/cores.dart';
+import '../l10n/idioma.dart';
 import '../ui/botao_focavel.dart';
+import '../ui/cabecalho_dos_pais.dart';
 import '../ui/campo_de_texto_tv.dart';
 import '../ui/escala.dart';
 import '../ui/item_focavel.dart';
 import '../ui/shell_paisagem.dart';
+import '../ui/icones.dart';
 
 /// Perfis de criança — §13.6.
 ///
@@ -42,11 +45,11 @@ class TelaPerfis extends StatefulWidget {
 
 class _TelaPerfisState extends State<TelaPerfis> {
   static const _cores = [
-    CoresCrianca.pinkDeep,
-    CoresCrianca.skyDeep,
-    CoresCrianca.sunDeep,
-    CoresCrianca.mintDeep,
-    CoresCrianca.grapeDeep,
+    CoresCrianca.coral,
+    CoresCrianca.violeta,
+    CoresCrianca.lavanda,
+    CoresCrianca.amarelo,
+    Color(0xFF3A8F8A),
   ];
 
   final _entradaNome = TextEditingController();
@@ -113,7 +116,7 @@ class _TelaPerfisState extends State<TelaPerfis> {
     if (nome.isEmpty) {
       // Antes o botão simplesmente não fazia nada — na TV isso é
       // indistinguível de app travado.
-      setState(() => _aviso = 'Escreva o nome da criança antes de criar.');
+      setState(() => _aviso = context.textos.perfisEscrevaONome);
       return;
     }
 
@@ -150,7 +153,7 @@ class _TelaPerfisState extends State<TelaPerfis> {
   @override
   Widget build(BuildContext context) {
     return ShellPaisagem(
-      mostrarNuvens: false,
+      mostrarManchas: false,
       corpo: (context) => _carregando
           ? const Center(child: CircularProgressIndicator())
           : _corpo(context),
@@ -159,40 +162,18 @@ class _TelaPerfisState extends State<TelaPerfis> {
 
   Widget _corpo(BuildContext context) {
     final escala = Escala.de(context);
+    final t = context.textos;
 
     return ListView(
       children: [
-        Row(
-          children: [
-            BotaoFocavel(
-              rotulo: 'Voltar',
-              icone: '⬅️',
-              cor: Colors.white,
-              debugRotulo: 'voltar',
-              autofocus: true,
-              aoAtivar: () => Navigator.of(context).pop(),
-            ),
-            SizedBox(width: escala.espaco),
-            Expanded(
-              child: Text(
-                'Perfis',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: escala.t(22),
-                  color: CoresCrianca.ink,
-                ),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: escala.espaco),
+        CabecalhoDosPais(titulo: t.criancasPerfis, autofocusNoVoltar: true),
 
         _novoPerfil(escala),
         SizedBox(height: escala.espaco * 1.2),
 
         if (_perfis.isEmpty)
           Text(
-            'Nenhum perfil ainda. Crie o primeiro aí em cima.',
+            t.perfisNenhum,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: escala.t(14),
@@ -203,8 +184,7 @@ class _TelaPerfisState extends State<TelaPerfis> {
           for (var i = 0; i < _perfis.length; i++) _linha(_perfis[i], escala),
           SizedBox(height: escala.espaco * 0.4),
           Text(
-            'Remover tira o perfil da tela de escolha. Os vídeos liberados '
-            'continuam valendo para os outros perfis.',
+            t.perfisRemoverExplicacao,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: escala.t(12),
@@ -217,6 +197,7 @@ class _TelaPerfisState extends State<TelaPerfis> {
   }
 
   Widget _novoPerfil(Escala escala) {
+    final t = context.textos;
     return Container(
       padding: EdgeInsets.all(escala.espaco * 0.9),
       decoration: BoxDecoration(
@@ -228,7 +209,7 @@ class _TelaPerfisState extends State<TelaPerfis> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Novo perfil',
+            t.perfisNovo,
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: escala.t(15),
@@ -238,13 +219,13 @@ class _TelaPerfisState extends State<TelaPerfis> {
           SizedBox(height: escala.espaco * 0.6),
           CampoDeTextoTv(
             controlador: _entradaNome,
-            dica: 'Nome da criança',
+            dica: t.perfisNomeDaCrianca,
             debugRotulo: 'nome-do-perfil',
             aoConcluir: () => setState(() => _aviso = null),
           ),
           SizedBox(height: escala.espaco * 0.6),
           Text(
-            'Cor',
+            t.perfisCor,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: escala.t(12),
@@ -261,8 +242,8 @@ class _TelaPerfisState extends State<TelaPerfis> {
           Row(
             children: [
               BotaoFocavel(
-                rotulo: 'Criar',
-                icone: '➕',
+                rotulo: t.categoriasCriar,
+                icone: Icone.mais,
                 focusNode: _focoDoCriar,
                 debugRotulo: 'criar-perfil',
                 aoAtivar: _criar,
@@ -314,13 +295,10 @@ class _TelaPerfisState extends State<TelaPerfis> {
         // está. Antes os dois eram a mesma borda, e na TV não dava para
         // saber se a cor estava selecionada ou apenas sob o foco.
         child: escolhida
-            ? Text(
-                '✓',
-                style: TextStyle(
-                  fontSize: escala.t(20),
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                ),
+            ? IconeBurrow(
+                Icone.confirmar,
+                tamanho: escala.t(26),
+                cor: Colors.white,
               )
             : null,
       ),
@@ -352,7 +330,7 @@ class _TelaPerfisState extends State<TelaPerfis> {
                 style: TextStyle(
                   fontSize: escala.t(20),
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: CoresCrianca.letraSobre(cor),
                 ),
               ),
             ),
@@ -377,7 +355,7 @@ class _TelaPerfisState extends State<TelaPerfis> {
             // cor mudam, e o foco fica onde estava.
             if (confirmando) ...[
               Text(
-                'Tem certeza?',
+                context.textos.perfisTemCerteza,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: escala.t(13),
@@ -388,8 +366,10 @@ class _TelaPerfisState extends State<TelaPerfis> {
             ],
             BotaoFocavel(
               compacto: true,
-              rotulo: confirmando ? 'Sim, remover' : 'Remover',
-              icone: confirmando ? '⚠️' : '🗑️',
+              rotulo: confirmando
+                  ? context.textos.perfisSimRemover
+                  : context.textos.categoriasRemover,
+              icone: confirmando ? Icone.aviso : Icone.lixeira,
               cor: confirmando ? CoresCrianca.pinkDeep : Colors.white,
               focusNode: _focoDeRemover(perfil),
               aoAtivar: () => confirmando

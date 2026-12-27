@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../dados/banco.dart';
+import '../l10n/idioma.dart';
 import '../ui/escala.dart';
 import 'cores.dart';
+import 'temas.dart';
 import 'video_card.dart';
 
 /// Uma fileira horizontal de vídeos, com título — estilo YouTube TV.
@@ -18,13 +20,20 @@ class Prateleira extends StatelessWidget {
   const Prateleira({
     super.key,
     required this.titulo,
+    this.icone,
     required this.videos,
     required this.onAbrir,
     this.indiceDeCor = 0,
     this.autofocusNoPrimeiro = false,
+    this.recuo = 0,
+    this.voltaram = const {},
+    this.ondeParou = const {},
   });
 
   final String titulo;
+
+  /// A ficha à esquerda do título — o desenho da categoria.
+  final Widget? icone;
   final List<Video> videos;
 
   /// Recebe a fileira inteira e o índice tocado — não só o vídeo — porque a
@@ -40,6 +49,17 @@ class Prateleira extends StatelessWidget {
   /// rota.
   final bool autofocusNoPrimeiro;
 
+  /// Margem à esquerda do título e do primeiro card. Fica dentro da
+  /// rolagem, e não num `Padding` por fora, para os cards passarem por
+  /// baixo dela ao rolar e encostarem na borda da tela, como no YouTube.
+  final double recuo;
+
+  /// Ids que voltaram do rodízio nesta semana — ganham o "Voltou!".
+  final Set<String> voltaram;
+
+  /// Segundos onde cada vídeo parou — só o "Continuar assistindo" passa.
+  final Map<String, int> ondeParou;
+
   @override
   Widget build(BuildContext context) {
     if (videos.isEmpty) return const SizedBox.shrink();
@@ -47,26 +67,52 @@ class Prateleira extends StatelessWidget {
 
     return FocusTraversalGroup(
       child: Padding(
-        padding: EdgeInsets.only(bottom: escala.espaco * 1.4),
+        padding: EdgeInsets.only(bottom: escala.espaco * 0.6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: EdgeInsets.only(bottom: escala.espaco * 0.6),
-              child: Text(
-                titulo,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: escala.t(19),
-                  color: CoresCrianca.ink,
+              padding: EdgeInsetsDirectional.only(
+                start: recuo + escala.espaco * 0.2,
+                bottom: escala.espaco * 0.2,
+              ),
+              child: PlaquinhaDoTitulo(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icone != null) ...[
+                      icone!,
+                      SizedBox(width: escala.espaco * 0.5),
+                    ],
+                    Flexible(
+                      child: Text(
+                        titulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: escala.t(21),
+                          color: CoresCrianca.violeta,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
+            // Folga em cima e embaixo dentro da rolagem: o card focado cresce
+            // 6% e sobe 5px, e sem ela a borda de foco e a sombra saíam
+            // cortadas pela própria fileira.
             SizedBox(
-              height: escala.alturaPrateleira,
+              height: escala.alturaPrateleira + escala.espaco * 0.9,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: escala.espaco * 0.2),
+                padding: EdgeInsets.fromLTRB(
+                  recuo + escala.espaco * 0.2,
+                  escala.espaco * 0.45,
+                  recuo + escala.espaco * 0.2,
+                  escala.espaco * 0.45,
+                ),
                 child: Row(
                   children: [
                     for (var i = 0; i < videos.length; i++) ...[
@@ -74,6 +120,10 @@ class Prateleira extends StatelessWidget {
                         video: videos[i],
                         corFundo: CoresCrianca.pastel(indiceDeCor + i),
                         autofocus: autofocusNoPrimeiro && i == 0,
+                        selo: voltaram.contains(videos[i].id)
+                            ? context.textos.homeSeloVoltou
+                            : null,
+                        ondeParouSeg: ondeParou[videos[i].id],
                         onTocar: () => onAbrir(videos, i),
                       ),
                       if (i != videos.length - 1)

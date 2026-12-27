@@ -11,6 +11,7 @@
 /// resto.
 library;
 
+import '../l10n/idioma.dart';
 import 'formato.dart';
 
 /// Ponto de partida, não constante sagrada: é limite prático da ponte de
@@ -132,15 +133,15 @@ class MontadorDePartes {
 
   ResultadoDeParte aceitar(String colado) {
     if (colado.length > limiteDeCaracteres) {
-      return const ParteRecusada(Recusa(0, 'texto grande demais'));
+      return ParteRecusada(Recusa(0, Idioma.textos.trocaTextoGrandeDemais));
     }
 
     final linhas = normalizarLinhas(colado);
     if (linhas.isEmpty) {
-      return const ParteRecusada(Recusa(0, 'não veio nada'));
+      return ParteRecusada(Recusa(0, Idioma.textos.trocaNaoVeioNada));
     }
     if (linhas.length > limiteDeLinhas) {
-      return const ParteRecusada(Recusa(0, 'linhas demais'));
+      return ParteRecusada(Recusa(0, Idioma.textos.trocaLinhasDemais));
     }
 
     final lido = lerCabecalho(linhas.first, esquemaLocal: esquemaLocal);
@@ -152,11 +153,7 @@ class MontadorDePartes {
     // acumulação: é ela que pega o texto que veio cortado pela ponte.
     if (cabecalho.emPartes && somaDe(corpo) != cabecalho.somaDaParte) {
       return ParteRecusada(
-        Recusa(
-          0,
-          'a parte ${cabecalho.parte} chegou incompleta ou alterada. '
-          'Cole ela de novo, do começo ao fim.',
-        ),
+        Recusa(0, Idioma.textos.trocaParteIncompleta(cabecalho.parte)),
       );
     }
 
@@ -166,18 +163,12 @@ class MontadorDePartes {
       // exportação com a parte 3 de outra. As duas colam, as duas conferem
       // sozinhas, e o resultado é um catálogo que nunca existiu.
       if (anterior.lote != cabecalho.lote) {
-        return const ParteRecusada(
-          Recusa(
-            0,
-            'esta parte é de outra exportação. Use as partes de uma '
-            'exportação só, ou comece de novo.',
-          ),
+        return ParteRecusada(
+          Recusa(0, Idioma.textos.trocaParteDeOutraExportacao),
         );
       }
       if (anterior.de != cabecalho.de || anterior.soma != cabecalho.soma) {
-        return const ParteRecusada(
-          Recusa(0, 'esta parte não combina com as que já foram coladas.'),
-        );
+        return ParteRecusada(Recusa(0, Idioma.textos.trocaParteNaoCombina));
       }
     } else {
       _primeiro = cabecalho;
@@ -208,7 +199,7 @@ class MontadorDePartes {
   Object corpo() {
     final cabecalho = _primeiro;
     if (cabecalho == null || !completo) {
-      return const Recusa(0, 'ainda faltam partes');
+      return Recusa(0, Idioma.textos.trocaAindaFaltamPartes);
     }
 
     final linhas = [for (var i = 1; i <= cabecalho.de; i++) ..._partes[i]!];
@@ -216,15 +207,14 @@ class MontadorDePartes {
     if (linhas.length != cabecalho.registros) {
       return Recusa(
         0,
-        'o arquivo diz ter ${cabecalho.registros} registros e chegaram '
-        '${linhas.length}. Recomece a colagem.',
+        Idioma.textos.trocaRegistrosNaoBatem(
+          cabecalho.registros,
+          linhas.length,
+        ),
       );
     }
     if (somaDe(linhas) != cabecalho.soma) {
-      return const Recusa(
-        0,
-        'o conjunto não confere. Recomece a colagem, ou exporte de novo.',
-      );
+      return Recusa(0, Idioma.textos.trocaConjuntoNaoConfere);
     }
     return linhas;
   }

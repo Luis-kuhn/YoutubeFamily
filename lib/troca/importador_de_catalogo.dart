@@ -14,8 +14,10 @@ import 'package:uuid/uuid.dart';
 
 import '../dados/banco.dart';
 import '../dados/enums.dart';
+import '../dados/unir_repetidos.dart';
 import '../ingestao/cliente_youtube.dart';
 import '../ingestao/importador.dart';
+import '../l10n/idioma.dart';
 import 'formato.dart';
 import 'resumo.dart';
 import 'validador.dart';
@@ -118,16 +120,16 @@ class ImportadorDeCatalogo {
     for (final r in aceitos) {
       final falta = switch (r) {
         RegistroDePermissao() =>
-          videosConhecidos.contains(r.youtubeId) ? null : 'vídeo',
+          videosConhecidos.contains(r.youtubeId) ? null : 'video',
         RegistroDeItemDaColecao() =>
           !videosConhecidos.contains(r.youtubeId)
-              ? 'vídeo'
+              ? 'video'
               : (!colecoesConhecidas.contains(r.colecaoId)
                     ? 'categoria'
                     : null),
         RegistroDeVideoDaFonte() =>
           !videosConhecidos.contains(r.youtubeId)
-              ? 'vídeo'
+              ? 'video'
               : (!fontesConhecidas.contains(r.fonteId) ? 'fonte' : null),
         RegistroDeAcessoDoPerfil() =>
           !perfisConhecidos.contains(r.perfilId)
@@ -137,17 +139,13 @@ class ImportadorDeCatalogo {
                     : null),
         RegistroDeRegraDeTempo() =>
           perfisConhecidos.contains(r.perfilId) ? null : 'perfil',
+        RegistroDeFundo() =>
+          perfisConhecidos.contains(r.perfilId) ? null : 'perfil',
         _ => null,
       };
 
       if (falta != null) {
-        recusas.add(
-          Recusa(
-            0,
-            'uma linha aponta para $falta que não veio no arquivo '
-            'nem existe aqui',
-          ),
-        );
+        recusas.add(Recusa(0, Idioma.textos.trocaLinhaApontaPara(falta)));
         continue;
       }
 
@@ -157,10 +155,7 @@ class ImportadorDeCatalogo {
       if (r is RegistroDePermissao &&
           r.origemFonteId != null &&
           !fontesConhecidas.contains(r.origemFonteId)) {
-        avisos.add(
-          'um vídeo veio marcado com uma origem que não existe aqui; '
-          'ele entra sem a origem',
-        );
+        avisos.add(Idioma.textos.trocaOrigemNaoExiste);
         sobreviventes.add(
           RegistroDePermissao(
             youtubeId: r.youtubeId,
@@ -236,9 +231,42 @@ class ImportadorDeCatalogo {
       for (final r in conferencia.aceitos.whereType<RegistroDeRegraDeTempo>()) {
         if (await _regraDeTempo(r)) gravados++;
       }
+      for (final r in conferencia.aceitos.whereType<RegistroDeFundo>()) {
+        if (await _fundo(r, momento)) gravados++;
+      }
+
+      // Dois aparelhos que criaram, cada um, a "Heloísa" (ou a categoria
+      // "Músicas") antes de se conhecerem: com ids diferentes, a mescla
+      // acima deixou as duas lado a lado. Aqui elas viram uma só, do mesmo
+      // jeito em todo aparelho (`UniaoDeRepetidos`).
+      gravados += await UniaoDeRepetidos(banco).unir(familiaId, agora: momento);
     });
 
     return gravados;
+  }
+
+  Future<bool> _fundo(RegistroDeFundo r, DateTime momento) async {
+    final local = await (banco.select(
+      banco.fundosDosPerfis,
+    )..where((f) => f.perfilId.equals(r.perfilId))).getSingleOrNull();
+    if (local != null && !_arquivoVence(r.atualizadoEm, local.atualizadoEm)) {
+      return false;
+    }
+
+    await banco
+        .into(banco.fundosDosPerfis)
+        .insertOnConflictUpdate(
+          FundosDosPerfisCompanion.insert(
+            perfilId: r.perfilId,
+            tema: Value(r.tema),
+            foto: Value(r.foto),
+            usaFoto: Value(r.usaFoto),
+            escolhidoEm: r.atualizadoEm ?? momento,
+            atualizadoEm: Value(r.atualizadoEm ?? momento),
+            deletadoEm: Value(r.deletadoEm),
+          ),
+        );
+    return true;
   }
 
   Future<bool> _video(
@@ -490,6 +518,9 @@ class ImportadorDeCatalogo {
               nome: r.nome,
               icone: Value(r.icone),
               ordem: Value(r.ordem),
+              rodizioPorVez: Value(r.rodizioPorVez),
+              rodizioDia: Value(r.rodizioDia),
+              rodizioDesde: Value(r.rodizioDesde),
               atualizadoEm: Value(r.atualizadoEm),
               deletadoEm: Value(r.deletadoEm),
             ),
@@ -504,6 +535,9 @@ class ImportadorDeCatalogo {
         nome: Value(r.nome),
         icone: Value(r.icone),
         ordem: Value(r.ordem),
+        rodizioPorVez: Value(r.rodizioPorVez),
+        rodizioDia: Value(r.rodizioDia),
+        rodizioDesde: Value(r.rodizioDesde),
         atualizadoEm: Value(r.atualizadoEm),
         deletadoEm: Value(r.deletadoEm),
       ),

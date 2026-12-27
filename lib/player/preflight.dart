@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../dados/enums.dart';
+import '../l10n/idioma.dart';
 
 /// Resultado de um pré-voo — §7.3, tempo 1.
 class ResultadoPreVoo {
@@ -93,7 +94,7 @@ class PreVoo {
         resultado.complete(
           ResultadoPreVoo(
             aptidao: Aptidao.ok,
-            motivo: 'Carregou em cue e aceita incorporação.',
+            motivo: Idioma.textos.preVooOk,
             duracao: segundos > 0
                 ? Duration(milliseconds: (segundos * 1000).round())
                 : null,
@@ -118,9 +119,7 @@ class PreVoo {
         teto,
         onTimeout: () => ResultadoPreVoo(
           aptidao: Aptidao.naoVerificado,
-          motivo:
-              'Não confirmou em ${teto.inSeconds}s. Costuma ser restrição de '
-              'idade, que não dispara erro — o player apenas fica parado.',
+          motivo: Idioma.textos.preVooNaoConfirmou(teto.inSeconds),
           decorrido: relogio.elapsed,
           esgotouTempo: true,
         ),
@@ -144,29 +143,18 @@ class PreVoo {
     YoutubeError erro, {
     Duration? decorrido,
   }) {
+    final t = Idioma.textos;
     final (Aptidao aptidao, String motivo) = switch (erro) {
-      YoutubeError.invalidParam => (
-        Aptidao.indisponivel,
-        'Parâmetro inválido (2): o id não tem 11 caracteres válidos.',
-      ),
+      YoutubeError.invalidParam => (Aptidao.indisponivel, t.preVooErro2),
       YoutubeError.html5Error => (
         // Erro transitório do player. Reprovar aqui repetiria o erro da §16.1
         // com outra roupa: falha inconclusiva virando bloqueio permanente.
         Aptidao.naoVerificado,
-        'Erro do player HTML5 (5). Inconclusivo — vale um retry.',
+        t.preVooErro5,
       ),
-      YoutubeError.videoNotFound => (
-        Aptidao.indisponivel,
-        'Vídeo inexistente ou privado (100).',
-      ),
-      YoutubeError.cannotFindVideo => (
-        Aptidao.indisponivel,
-        'Vídeo não encontrado (105).',
-      ),
-      YoutubeError.notEmbeddable => (
-        Aptidao.semEmbed,
-        'O dono desativou a incorporação (101).',
-      ),
+      YoutubeError.videoNotFound => (Aptidao.indisponivel, t.preVooErro100),
+      YoutubeError.cannotFindVideo => (Aptidao.indisponivel, t.preVooErro105),
+      YoutubeError.notEmbeddable => (Aptidao.semEmbed, t.preVooErro101),
       YoutubeError.sameAsNotEmbeddable => (
         // Cuidado: 150 é sobrecarregado. Medido no spike, um id de 11
         // caracteres inexistente ("AAAAAAAAAAA") também devolve 150, e para
@@ -174,17 +162,11 @@ class PreVoo {
         // discordam, o oEmbed é o mais específico — cruzar os dois é o que
         // dá ao pai um motivo verdadeiro em vez de um plausível.
         Aptidao.semEmbed,
-        'Incorporação recusada (150). Pode ser bloqueio do dono ou id '
-            'inexistente — confira o resultado do oEmbed.',
+        t.preVooErro150,
       ),
-      YoutubeError.sameAsNotEmbeddable2 => (
-        Aptidao.semEmbed,
-        'O dono desativou a incorporação (152).',
-      ),
-      YoutubeError.unknown || YoutubeError.none => (
-        Aptidao.naoVerificado,
-        'Código de erro não reconhecido. Inconclusivo.',
-      ),
+      YoutubeError.sameAsNotEmbeddable2 => (Aptidao.semEmbed, t.preVooErro152),
+      YoutubeError.unknown ||
+      YoutubeError.none => (Aptidao.naoVerificado, t.preVooErroDesconhecido),
     };
 
     return ResultadoPreVoo(

@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../kid/cores.dart';
+import '../l10n/idioma.dart';
+import '../ui/marca.dart';
+import '../ui/icones.dart';
 import 'end_guard.dart';
 import 'preflight.dart';
 import 'vigia_de_carregamento.dart';
@@ -40,7 +44,7 @@ class SafePlayer extends StatefulWidget {
     this.aoTocarOuPausar,
     this.aoProgredir,
     this.tempoEsgotado = false,
-    this.tituloDoBloqueio = 'Acabou o tempo de hoje',
+    this.tituloDoBloqueio,
     this.aoPedirMaisTempo,
     this.aviso,
   });
@@ -99,7 +103,7 @@ class SafePlayer extends StatefulWidget {
   /// desenha o texto — "acabou o tempo" e "não é hora de assistir" pedem
   /// ações diferentes do adulto, e trocar um pelo outro manda o pai mexer no
   /// limite errado.
-  final String tituloDoBloqueio;
+  final String? tituloDoBloqueio;
 
   /// Pedido de mais tempo, que só um adulto com PIN atravessa.
   ///
@@ -601,13 +605,20 @@ class _SafePlayerState extends State<SafePlayer> {
           color: _rosaForte.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(999),
         ),
-        child: Text(
-          '⏰ $texto',
-          style: const TextStyle(
-            color: _tinta,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const IconeBurrow(Icone.despertador, tamanho: 20),
+            const SizedBox(width: 6),
+            Text(
+              texto,
+              style: const TextStyle(
+                color: _tinta,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -625,10 +636,10 @@ class _SafePlayerState extends State<SafePlayer> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('🐰', style: TextStyle(fontSize: 44)),
+        const Cabaninha(altura: 46, escuro: true),
         const SizedBox(height: 8),
         Text(
-          widget.tituloDoBloqueio,
+          widget.tituloDoBloqueio ?? context.textos.bloqueioAcabouOTempo,
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: Colors.white,
@@ -638,8 +649,8 @@ class _SafePlayerState extends State<SafePlayer> {
         ),
         if (widget.aoPedirMaisTempo != null) ...[
           const SizedBox(height: 6),
-          const Text(
-            'Peça para um adulto apertar OK',
+          Text(
+            context.textos.playerPecaAdulto,
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white70, fontSize: 13),
           ),
@@ -653,10 +664,10 @@ class _SafePlayerState extends State<SafePlayer> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('🐰', style: TextStyle(fontSize: 44)),
+        const Cabaninha(altura: 46, escuro: true),
         const SizedBox(height: 8),
-        const Text(
-          'Esse vídeo não está disponível',
+        Text(
+          context.textos.playerIndisponivel,
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -665,7 +676,7 @@ class _SafePlayerState extends State<SafePlayer> {
         ),
         const SizedBox(height: 6),
         Text(
-          '${falha.aptidao.rotulo} · ${falha.motivo}',
+          '${falha.aptidao.descricao} · ${falha.motivo}',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white70, fontSize: 12),
         ),
@@ -687,11 +698,11 @@ class _SafePlayerState extends State<SafePlayer> {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('🐰', style: TextStyle(fontSize: 44)),
+          const Cabaninha(altura: 46, escuro: true),
           const SizedBox(height: 8),
           if (widget.tituloDoProximo != null) ...[
-            const Text(
-              'A seguir',
+            Text(
+              context.textos.playerASeguir,
               style: TextStyle(color: Colors.white70, fontSize: 12),
             ),
             const SizedBox(height: 2),
@@ -716,10 +727,10 @@ class _SafePlayerState extends State<SafePlayer> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('🐰', style: TextStyle(fontSize: 44)),
+        const Cabaninha(altura: 46, escuro: true),
         const SizedBox(height: 8),
-        const Text(
-          'Não há mais vídeos por aqui',
+        Text(
+          context.textos.playerSemMaisVideos,
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -728,8 +739,10 @@ class _SafePlayerState extends State<SafePlayer> {
         ),
         const SizedBox(height: 4),
         Text(
-          'cortado em ${_mmss(EndGuard.pontoDeCorte(_duracao) ?? Duration.zero)}'
-          ' de ${_mmss(_duracao)} — a grade do YouTube nunca foi desenhada',
+          context.textos.playerCortadoEm(
+            _mmss(EndGuard.pontoDeCorte(_duracao) ?? Duration.zero),
+            _mmss(_duracao),
+          ),
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white70, fontSize: 12),
         ),
@@ -737,7 +750,7 @@ class _SafePlayerState extends State<SafePlayer> {
         FilledButton(
           onPressed: _alternar,
           style: FilledButton.styleFrom(backgroundColor: _rosaForte),
-          child: const Text('Ver de novo'),
+          child: Text(context.textos.playerVerDeNovo),
         ),
       ],
     );
@@ -785,90 +798,102 @@ class _SafePlayerState extends State<SafePlayer> {
                 ),
               ],
       ),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: _alternar,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: sobreVideo ? Colors.white : _rosa,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                _tocando ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                color: _tinta,
+      // Os controles de tocar e a barra do tempo ficam da esquerda para a
+      // direita também em árabe: o tempo de um vídeo não se espelha.
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          children: [
+            GestureDetector(
+              onTap: _alternar,
+              // 60 px: é o botão que a criança mais aperta, e dedo pequeno
+              // erra alvo pequeno.
+              child: Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: sobreVideo ? Colors.white : _rosa,
+                  shape: BoxShape.circle,
+                  boxShadow: CoresCrianca.sombra(y: 4, opacidade: 0.25),
+                ),
+                child: IconeBurrow(
+                  _tocando ? Icone.pausa : Icone.play,
+                  tamanho: 38,
+                  rotulo: _tocando
+                      ? context.textos.controlePausar
+                      : context.textos.playerTocar,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            // Tocar ou arrastar a barra leva o vídeo àquele ponto. A área de
-            // toque (36px) é bem mais alta que a barra desenhada (8px): dedo
-            // de criança não acerta uma linha fina.
-            child: LayoutBuilder(
-              builder: (context, limites) {
-                final largura = limites.maxWidth;
-                return GestureDetector(
-                  key: const Key('barra-de-tempo'),
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (d) => _arrastarPara(d.localPosition.dx, largura),
-                  onTapUp: (_) => _soltarArrasto(),
-                  onTapCancel: () => setState(() => _arrastando = null),
-                  onHorizontalDragStart: (d) =>
-                      _arrastarPara(d.localPosition.dx, largura),
-                  onHorizontalDragUpdate: (d) =>
-                      _arrastarPara(d.localPosition.dx, largura),
-                  onHorizontalDragEnd: (_) => _soltarArrasto(),
-                  onHorizontalDragCancel: () =>
-                      setState(() => _arrastando = null),
-                  child: SizedBox(
-                    height: 36,
-                    child: Stack(
-                      alignment: Alignment.centerLeft,
-                      clipBehavior: Clip.none,
-                      children: [
-                        LinearProgressIndicator(
-                          value: progresso,
-                          minHeight: 8,
-                          borderRadius: BorderRadius.circular(999),
-                          backgroundColor: sobreVideo
-                              ? Colors.white.withValues(alpha: 0.3)
-                              : const Color(0xFFF0EAF5),
-                          valueColor: AlwaysStoppedAnimation(corDaBarra),
-                        ),
-                        Positioned(
-                          left: (largura * progresso - 9).clamp(
-                            0.0,
-                            (largura - 18).clamp(0.0, double.infinity),
+            const SizedBox(width: 12),
+            Expanded(
+              // Tocar ou arrastar a barra leva o vídeo àquele ponto. A área de
+              // toque (52px) é bem mais alta que a barra desenhada (8px): dedo
+              // de criança não acerta uma linha fina.
+              child: LayoutBuilder(
+                builder: (context, limites) {
+                  final largura = limites.maxWidth;
+                  return GestureDetector(
+                    key: const Key('barra-de-tempo'),
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: (d) =>
+                        _arrastarPara(d.localPosition.dx, largura),
+                    onTapUp: (_) => _soltarArrasto(),
+                    onTapCancel: () => setState(() => _arrastando = null),
+                    onHorizontalDragStart: (d) =>
+                        _arrastarPara(d.localPosition.dx, largura),
+                    onHorizontalDragUpdate: (d) =>
+                        _arrastarPara(d.localPosition.dx, largura),
+                    onHorizontalDragEnd: (_) => _soltarArrasto(),
+                    onHorizontalDragCancel: () =>
+                        setState(() => _arrastando = null),
+                    child: SizedBox(
+                      height: 52,
+                      child: Stack(
+                        alignment: Alignment.centerLeft,
+                        clipBehavior: Clip.none,
+                        children: [
+                          LinearProgressIndicator(
+                            value: progresso,
+                            minHeight: 8,
+                            borderRadius: BorderRadius.circular(999),
+                            backgroundColor: sobreVideo
+                                ? Colors.white.withValues(alpha: 0.3)
+                                : const Color(0xFFF0EAF5),
+                            valueColor: AlwaysStoppedAnimation(corDaBarra),
                           ),
-                          child: Container(
-                            width: 18,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              color: corDaBarra,
-                              shape: BoxShape.circle,
+                          Positioned(
+                            left: (largura * progresso - 13).clamp(
+                              0.0,
+                              (largura - 26).clamp(0.0, double.infinity),
+                            ),
+                            child: Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: corDaBarra,
+                                shape: BoxShape.circle,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            '${_mmss(mostrada)} / ${_mmss(_duracao)}',
-            style: TextStyle(
-              color: sobreVideo ? Colors.white : _tinta,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            const SizedBox(width: 12),
+            Text(
+              '${_mmss(mostrada)} / ${_mmss(_duracao)}',
+              style: TextStyle(
+                color: sobreVideo ? Colors.white : _tinta,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -1,11 +1,11 @@
 {
-    "name": "safeyoutube",
-    "short_name": "safeyoutube",
+    "name": "Burrow",
+    "short_name": "Burrow",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#8FD8E3",
+    "theme_color": "#FF8FAE",
+    "description": "Burrow: só os vídeos que você escolheu.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

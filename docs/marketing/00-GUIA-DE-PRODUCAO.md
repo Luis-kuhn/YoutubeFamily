@@ -27,7 +27,7 @@ criança só enxerga os vídeos do YouTube que o responsável liberou, um por um
 - **A reprodução continua sozinha, mas só dentro da lista:** ao fim de um vídeo, toca o próximo da MESMA prateleira; no fim da prateleira, volta ao primeiro (loop). Nunca diga "acabou o vídeo, acabou" nem "nada vem depois" — o certo é "o próximo vem da sua lista".
 - **O app só roda DEITADO (paisagem)** — `lib/main.dart` trava a orientação. Todo celular/tablet que mostra a interface aparece em paisagem; só cenas ilustradas (fora do app) usam celular em pé.
 - Tempo de tela por perfil: minutos por dia, faixa de horário, dias da semana. Mensagens reais: "Acabou o tempo de hoje", "Agora não é hora de assistir", "Hoje não é dia de assistir". Minutos extras só com PIN ("PIN para liberar mais tempo"). O tempo só conta com o vídeo rodando — pausa não gasta.
-- "🔁 Levar junto": exporta o catálogo como texto para colar/mandar (ex.: WhatsApp) e importar em outro aparelho. PIN e histórico não viajam.
+- "Arquivo de texto" (aba Sincronizar; antes "🔁 Levar junto"): exporta o catálogo como texto para colar/mandar (ex.: WhatsApp) e importar em outro aparelho. PIN e histórico não viajam.
 - Sem conta, sem cadastro, sem servidor: tudo fica no aparelho.
 - Funciona na TV com controle remoto (setas + OK).
 
@@ -250,7 +250,7 @@ virada para o app → CTA. O gancho aparece escrito E falado.
 
 Os emojis dos avatares são atalho visual das cenas ilustradas. DENTRO da interface recriada do app, o avatar do perfil segue o código real (`lib/telas/seletor_de_perfil.dart` e `perfis.dart`: nome + cor do tema), sem inventar campo de emoji.
 
-**Rótulos reais de botões** (conferidos no código): área de pais — Adicionar · Categorias · Perfis · Tempo · Levar junto · Sair; em cada vídeo liberado — Categorias · Bloquear; parados — Verificar de novo; Levar junto — Enviar · Receber · Conferir · Importar; bloqueio de tempo — Voltar · Mais tempo (vale 15 min, pede PIN).
+**Rótulos reais de botões** (conferidos no código): área de pais — abas Controle · Vídeos · Crianças · Este aparelho · Sincronizar · Ajustes, e Sair, com Sincronizar no alto de todas; em Controle — Pausar · Parear um tablet; em Vídeos — Adicionar · Colar · Categorias, e as listas Para aprovar (com Aprovar todos) · Liberados · Canais · Playlists; em Crianças — Histórico · Tempo de tela · Apps embaixo de cada criança, e Adicionar ou remover crianças; em Este aparelho — Usar como tela inicial · Ligar a trava · Ligar o atalho (Trava rápida: segurar o cadeado dos Pais por 1 segundo) · Limitar o volume; em Sincronizar — Atualizar agora · Conectar ao Google · Enviar · Receber; em Ajustes — as bandeirinhas de Língua · Trocar a senha · Ver o passo a passo; em cada vídeo liberado — Categorias · Bloquear; parados — Verificar de novo; Arquivo de texto — Enviar · Receber · Conferir · Importar; bloqueio de tempo — Voltar · Mais tempo (vale 15 min, pede PIN).
 
 **Categorias:** 🎵 Músicas · 🌙 Hora de dormir · 🦁 Bichos · 🔬 Ciência · ✏️ Desenhar · 🌎 Inglês · 🧘 Calma.
 

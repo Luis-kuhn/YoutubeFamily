@@ -1,5 +1,7 @@
 import 'package:xml/xml.dart';
 
+import '../l10n/idioma.dart';
+
 /// Um item do feed RSS de canal ou playlist — §6.2.
 class ItemDoFeed {
   const ItemDoFeed({
@@ -68,21 +70,19 @@ class LeitorDeFeed {
     try {
       doc = XmlDocument.parse(corpo);
     } on XmlException {
-      return const ResultadoDoFeed(
-        itens: [],
+      return ResultadoDoFeed(
+        itens: const [],
         titulo: null,
-        erro:
-            'A resposta não era um feed. O canal ou a playlist pode não '
-            'existir mais.',
+        erro: Idioma.textos.ingestaoNaoEraFeed,
       );
     }
 
     final feed = doc.rootElement;
     if (feed.name.local != 'feed') {
-      return const ResultadoDoFeed(
-        itens: [],
+      return ResultadoDoFeed(
+        itens: const [],
         titulo: null,
-        erro: 'A resposta não era um feed do YouTube.',
+        erro: Idioma.textos.ingestaoNaoEraFeedDoYoutube,
       );
     }
 
@@ -98,9 +98,7 @@ class LeitorDeFeed {
       return ResultadoDoFeed(
         itens: itens,
         titulo: tituloFeed,
-        erro:
-            'O feed veio vazio — canal sem vídeos públicos, ou playlist '
-            'sem itens.',
+        erro: Idioma.textos.ingestaoFeedVazio,
       );
     }
 

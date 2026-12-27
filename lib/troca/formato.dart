@@ -20,6 +20,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../dados/enums.dart';
+import '../l10n/idioma.dart';
 
 const nomeDoFormato = 'safeyoutube/1';
 
@@ -45,7 +46,12 @@ enum TipoDeRegistro {
   colecao,
   itemDaColecao,
   acessoDoPerfil,
-  regraDeTempo;
+  regraDeTempo,
+
+  /// O fundo da home de um perfil (esquema 15). Um aparelho de antes dele
+  /// recusa a linha como tipo desconhecido, e nem chega a lê-la: o esquema
+  /// novo já o faz parar e pedir para atualizar o app.
+  fundo;
 
   static TipoDeRegistro? porNome(String nome) {
     for (final t in TipoDeRegistro.values) {
@@ -68,7 +74,8 @@ class Recusa {
   final String motivo;
 
   @override
-  String toString() => linha == 0 ? motivo : 'linha $linha — $motivo';
+  String toString() =>
+      linha == 0 ? motivo : Idioma.textos.trocaRecusaLinha(linha, motivo);
 }
 
 /// Um registro pronto para virar linha, ou já lido de uma.
@@ -277,6 +284,9 @@ class RegistroDeColecao extends Registro {
     required this.nome,
     this.icone,
     required this.ordem,
+    this.rodizioPorVez,
+    this.rodizioDia = 1,
+    this.rodizioDesde,
     super.atualizadoEm,
     super.deletadoEm,
   });
@@ -285,6 +295,13 @@ class RegistroDeColecao extends Registro {
   final String nome;
   final String? icone;
   final int ordem;
+
+  /// Rodízio (docs/rodizio-automatico.md, §4.2): só a configuração viaja.
+  /// A prateleira da semana é calculada igual em todo aparelho a partir
+  /// dela — não há estado do rodízio para levar.
+  final int? rodizioPorVez;
+  final int rodizioDia;
+  final DateTime? rodizioDesde;
 
   @override
   TipoDeRegistro get tipo => TipoDeRegistro.colecao;
@@ -295,6 +312,13 @@ class RegistroDeColecao extends Registro {
     'nome': nome,
     'icone': icone,
     'ordem': ordem,
+    // Categoria sem rodízio não ganha chave nenhuma: o arquivo de quem não
+    // usa o recurso fica idêntico ao de antes.
+    if (rodizioPorVez != null) ...{
+      'rodizioPorVez': rodizioPorVez,
+      'rodizioDia': rodizioDia,
+      'rodizioDesde': _iso(rodizioDesde),
+    },
   };
 }
 
@@ -387,6 +411,39 @@ class RegistroDeRegraDeTempo extends Registro {
   };
 }
 
+/// O fundo da home de um perfil — `FundosDosPerfis`. Um por perfil, como a
+/// regra de tempo: quem casa as duas pontas é o `perfilId`.
+///
+/// [foto] é só o NOME do arquivo na pasta dos fundos, nunca um caminho: o
+/// arquivo em si vai pelo Google Drive, ao lado do catálogo, e um aparelho
+/// que não o tem mostra o [tema] (ou o cenário de sempre).
+class RegistroDeFundo extends Registro {
+  const RegistroDeFundo({
+    required this.perfilId,
+    this.tema,
+    this.foto,
+    this.usaFoto = false,
+    super.atualizadoEm,
+    super.deletadoEm,
+  });
+
+  final String perfilId;
+  final String? tema;
+  final String? foto;
+  final bool usaFoto;
+
+  @override
+  TipoDeRegistro get tipo => TipoDeRegistro.fundo;
+
+  @override
+  Map<String, Object?> get proprios => {
+    'perfilId': perfilId,
+    'tema': tema,
+    'foto': foto,
+    'usaFoto': usaFoto,
+  };
+}
+
 /// A primeira linha do arquivo — o único objeto sem `t`.
 class Cabecalho {
   const Cabecalho({
@@ -473,30 +530,30 @@ class LinhaLida {
 /// o formato ser por linha.
 Object lerLinhaDeDados(int numero, String linha) {
   if (linha.length > limiteDeCaracteresPorLinha) {
-    return Recusa(numero, 'linha longa demais (${linha.length} caracteres)');
+    return Recusa(numero, Idioma.textos.formatoLinhaLonga(linha.length));
   }
 
   final Object? cru;
   try {
     cru = jsonDecode(linha);
   } on FormatException catch (e) {
-    return Recusa(numero, 'não é JSON válido: ${e.message}');
+    return Recusa(numero, Idioma.textos.formatoJsonInvalido(e.message));
   }
 
   if (cru is! Map<String, Object?>) {
-    return Recusa(numero, 'esperava um objeto JSON');
+    return Recusa(numero, Idioma.textos.formatoEsperavaObjeto);
   }
 
   final t = cru['t'];
   if (t is! String) {
-    return Recusa(numero, 'falta o campo "t" dizendo o tipo da linha');
+    return Recusa(numero, Idioma.textos.formatoFaltaTipo);
   }
 
   final tipo = TipoDeRegistro.porNome(t);
   if (tipo == null) {
     // Recusa com aviso, nunca silêncio: pode ser app mais novo, pode ser
     // arquivo mexido. Quem decide é o pai, lendo o relatório.
-    return Recusa(numero, 'tipo de linha desconhecido: "$t"');
+    return Recusa(numero, Idioma.textos.formatoTipoDesconhecido(t));
   }
 
   return LinhaLida(numero, tipo, cru);
@@ -505,65 +562,61 @@ Object lerLinhaDeDados(int numero, String linha) {
 /// Lê o cabeçalho. Mesma regra: devolve [Cabecalho] ou [Recusa].
 Object lerCabecalho(String linha, {required int esquemaLocal}) {
   if (linha.length > limiteDeCaracteresPorLinha) {
-    return const Recusa(1, 'cabeçalho longo demais');
+    return Recusa(1, Idioma.textos.formatoCabecalhoLongo);
   }
 
   final Object? cru;
   try {
     cru = jsonDecode(linha);
   } on FormatException {
-    return const Recusa(
-      1,
-      'a primeira linha não é JSON. O texto começou no lugar certo?',
-    );
+    return Recusa(1, Idioma.textos.formatoPrimeiraLinhaNaoEJson);
   }
 
   if (cru is! Map<String, Object?>) {
-    return const Recusa(1, 'o cabeçalho não é um objeto JSON');
+    return Recusa(1, Idioma.textos.formatoCabecalhoNaoEObjeto);
   }
 
   if (cru['formato'] != nomeDoFormato) {
-    return Recusa(1, 'formato desconhecido: ${cru['formato']}');
+    return Recusa(1, Idioma.textos.formatoDesconhecido('${cru['formato']}'));
   }
 
   final esquema = cru['esquema'];
-  if (esquema is! int) return const Recusa(1, 'cabeçalho sem "esquema"');
+  if (esquema is! int) {
+    return Recusa(1, Idioma.textos.formatoCabecalhoSem('esquema'));
+  }
   if (esquema > esquemaLocal) {
     return Recusa(
       1,
-      'arquivo de uma versão mais nova do app (esquema $esquema, '
-      'este aparelho lê até $esquemaLocal). Atualize o app.',
+      Idioma.textos.formatoVersaoMaisNova(esquema, esquemaLocal),
     );
   }
 
   final gerado = cru['gerado'];
   final quando = gerado is String ? DateTime.tryParse(gerado) : null;
-  if (quando == null) return const Recusa(1, 'cabeçalho sem "gerado" válido');
+  if (quando == null) {
+    return Recusa(1, Idioma.textos.formatoCabecalhoSem('gerado'));
+  }
 
   final registros = cru['registros'];
   if (registros is! int || registros < 0) {
-    return const Recusa(1, 'cabeçalho sem "registros"');
+    return Recusa(1, Idioma.textos.formatoCabecalhoSem('registros'));
   }
 
   final soma = cru['soma'];
   if (soma is! String || soma.isEmpty) {
-    return const Recusa(1, 'cabeçalho sem "soma"');
+    return Recusa(1, Idioma.textos.formatoCabecalhoSem('soma'));
   }
 
   final de = cru['de'] ?? 1;
   final parte = cru['parte'] ?? 1;
   if (de is! int || parte is! int || de < 1 || parte < 1 || parte > de) {
-    return const Recusa(1, 'numeração de partes inválida');
+    return Recusa(1, Idioma.textos.formatoNumeracaoInvalida);
   }
   if (de > 1 && cru['lote'] is! String) {
-    return const Recusa(
-      1,
-      'parte sem "lote": não dá para saber de qual '
-      'exportação ela veio',
-    );
+    return Recusa(1, Idioma.textos.formatoParteSemLote);
   }
   if (de > 1 && cru['somaDaParte'] is! String) {
-    return const Recusa(1, 'parte sem "somaDaParte"');
+    return Recusa(1, Idioma.textos.formatoParteSem('somaDaParte'));
   }
 
   final origem = cru['origem'];

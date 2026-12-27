@@ -19,6 +19,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../l10n/idioma.dart';
 import 'formato.dart';
 
 /// A pasta de troca deste aparelho, ou `null` quando não há nenhuma.
@@ -69,11 +70,15 @@ class PastaDeTroca {
   /// do UTF-8, então nada que a colagem aceitaria é barrado aqui.
   static const limiteDeBytes = limiteDeCaracteres * 4;
 
-  /// `safeyoutube-AAAA-MM-DD.txt`, na data local de [dia].
+  /// `burrow-AAAA-MM-DD.txt`, na data local de [dia].
+  ///
+  /// Até a troca de nome do app era `safeyoutube-…`. Receber continua
+  /// aceitando qualquer `.txt` da pasta ([listar]), então os arquivos
+  /// salvos antes ainda entram.
   static String nomePara(DateTime dia) {
     final local = dia.toLocal();
     String dois(int n) => n.toString().padLeft(2, '0');
-    return 'safeyoutube-${local.year}-${dois(local.month)}-${dois(local.day)}.txt';
+    return 'burrow-${local.year}-${dois(local.month)}-${dois(local.day)}.txt';
   }
 
   /// Grava [texto] e devolve o arquivo.
@@ -126,20 +131,14 @@ class PastaDeTroca {
   Future<Object> ler(ArquivoDeTroca arquivo) async {
     try {
       if (await arquivo.arquivo.length() > limiteDeBytes) {
-        return const Recusa(0, 'o arquivo é grande demais para um catálogo');
+        return Recusa(0, Idioma.textos.trocaArquivoGrandeDemais);
       }
       final bytes = await arquivo.arquivo.readAsBytes();
       return utf8.decode(bytes);
     } on FormatException {
-      return const Recusa(
-        0,
-        'o arquivo não é texto. Ele foi salvo por este app?',
-      );
+      return Recusa(0, Idioma.textos.trocaArquivoNaoETexto);
     } on FileSystemException {
-      return const Recusa(
-        0,
-        'não deu para abrir o arquivo. Ele ainda está na pasta?',
-      );
+      return Recusa(0, Idioma.textos.trocaArquivoNaoAbriu);
     }
   }
 }

@@ -3,8 +3,10 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../auth/pin.dart';
+import '../l10n/idioma.dart';
 import '../tempo/politica_de_tempo.dart';
 import 'enums.dart';
+import 'rodizio.dart';
 import 'tabelas.dart';
 
 part 'banco.g.dart';
@@ -24,10 +26,13 @@ part 'banco.g.dart';
     RegrasDeTempo,
     EventosDeReproducao,
     ExtrasDeTempo,
+    UsosDeApps,
     RegistrosDeSync,
     ConfiguracaoLocal,
     TentativasDoPin,
     AjustesDoAparelho,
+    AppsLiberados,
+    FundosDosPerfis,
   ],
 )
 class Banco extends _$Banco {
@@ -41,7 +46,7 @@ class Banco extends _$Banco {
   static QueryExecutor _conexaoPadrao() => driftDatabase(name: 'safeyoutube');
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -57,26 +62,150 @@ class Banco extends _$Banco {
         await m.addColumn(regrasDeTempo, regrasDeTempo.videosPorSessao);
       }
       if (de < 6) await m.createTable(ajustesDoAparelho);
+      if (de < 7) {
+        await m.addColumn(videosDaFamilia, videosDaFamilia.liberadoSozinho);
+      }
+      if (de < 8) {
+        await m.addColumn(colecoes, colecoes.rodizioPorVez);
+        await m.addColumn(colecoes, colecoes.rodizioDia);
+        await m.addColumn(colecoes, colecoes.rodizioDesde);
+      }
+      // Só para quem já tinha a tabela. Quem vem de antes da 6 acabou de
+      // criá-la acima, e o `createTable` usa a definição atual — que já
+      // traz a coluna. Adicionar de novo derrubaria a migração com
+      // "duplicate column".
+      if (de >= 6 && de < 9) {
+        await m.addColumn(ajustesDoAparelho, ajustesDoAparelho.volumeMaximo);
+      }
+      // Mesma ressalva da coluna acima.
+      if (de >= 6 && de < 10) {
+        await m.addColumn(ajustesDoAparelho, ajustesDoAparelho.travarNoApp);
+      }
+      if (de < 11) await m.createTable(appsLiberados);
+      // Mesma ressalva da coluna acima.
+      if (de >= 6 && de < 12) {
+        await m.addColumn(ajustesDoAparelho, ajustesDoAparelho.atalhoDaTrava);
+      }
+      if (de < 13) await m.createTable(fundosDosPerfis);
+      // Mesma ressalva das colunas de ajustes acima.
+      if (de >= 6 && de < 14) {
+        await m.addColumn(ajustesDoAparelho, ajustesDoAparelho.galeriaLiberada);
+      }
+      // O fundo passa a viajar. Mesma ressalva: quem vem de antes da 13
+      // criou a tabela acima já com as colunas.
+      if (de >= 13 && de < 15) {
+        await m.addColumn(fundosDosPerfis, fundosDosPerfis.atualizadoEm);
+        await m.addColumn(fundosDosPerfis, fundosDosPerfis.deletadoEm);
+        // Linha sem carimbo nunca vence a mescla: a escolha que já existia
+        // ficaria presa neste aparelho. O momento da escolha é o carimbo.
+        await customStatement(
+          'UPDATE fundos_dos_perfis SET atualizado_em = escolhido_em',
+        );
+      }
+      if (de < 16) {
+        await m.createTable(usosDeApps);
+        await m.createIndex(idxUsosDeAppsPerfilInicio);
+      }
+      // Mesma ressalva das colunas de ajustes acima.
+      if (de >= 6 && de < 17) {
+        await m.addColumn(ajustesDoAparelho, ajustesDoAparelho.lingua);
+      }
     },
   );
 
   static const _idAjustes = 'aparelho';
 
+  Future<AjustesDoAparelhoData?> _ajustesDoAparelho() => (select(
+    ajustesDoAparelho,
+  )..where((a) => a.id.equals(_idAjustes))).getSingleOrNull();
+
+  /// Grava só o que veio presente no [companion]: o upsert atualiza as
+  /// colunas presentes e deixa as outras como estavam. Trocar a barra do
+  /// Android não pode apagar o limite de volume, nem o contrário.
+  Future<void> _gravarAjustesDoAparelho(AjustesDoAparelhoCompanion companion) {
+    return into(
+      ajustesDoAparelho,
+    ).insertOnConflictUpdate(companion.copyWith(id: const Value(_idAjustes)));
+  }
+
+  /// A língua que o pai escolheu para este aparelho; `null` se ele nunca
+  /// escolheu, e aí vale a do aparelho.
+  Future<Lingua?> lingua() async {
+    final linha = await _ajustesDoAparelho();
+    return Lingua.doCodigo(linha?.lingua);
+  }
+
+  Future<void> definirLingua(Lingua lingua) {
+    return _gravarAjustesDoAparelho(
+      AjustesDoAparelhoCompanion(lingua: Value(lingua.codigo)),
+    );
+  }
+
   /// Se as barras do Android ficam escondidas. Sem linha gravada, vale o
   /// padrão da coluna — escondidas.
   Future<bool> esconderBarrasDoSistema() async {
-    final linha = await (select(
-      ajustesDoAparelho,
-    )..where((a) => a.id.equals(_idAjustes))).getSingleOrNull();
+    final linha = await _ajustesDoAparelho();
     return linha?.esconderBarras ?? true;
   }
 
   Future<void> definirEsconderBarrasDoSistema(bool esconder) {
-    return into(ajustesDoAparelho).insertOnConflictUpdate(
-      AjustesDoAparelhoCompanion.insert(
-        id: _idAjustes,
-        esconderBarras: Value(esconder),
-      ),
+    return _gravarAjustesDoAparelho(
+      AjustesDoAparelhoCompanion(esconderBarras: Value(esconder)),
+    );
+  }
+
+  /// Teto do volume durante os vídeos, em porcentagem. `null` = sem limite,
+  /// que é também o que vale sem nada gravado.
+  Future<int?> volumeMaximo() async {
+    final linha = await _ajustesDoAparelho();
+    return linha?.volumeMaximo;
+  }
+
+  Future<void> definirVolumeMaximo(int? percentual) {
+    return _gravarAjustesDoAparelho(
+      AjustesDoAparelhoCompanion(volumeMaximo: Value(percentual)),
+    );
+  }
+
+  /// Se o app se fixa na tela ao abrir. Sem nada gravado, não.
+  Future<bool> travarNoApp() async {
+    final linha = await _ajustesDoAparelho();
+    return linha?.travarNoApp ?? false;
+  }
+
+  Future<void> definirTravarNoApp(bool travar) {
+    return _gravarAjustesDoAparelho(
+      AjustesDoAparelhoCompanion(travarNoApp: Value(travar)),
+    );
+  }
+
+  /// Se o atalho da trava (segurar o cadeado dos Pais) está valendo neste
+  /// aparelho. Sem nada gravado, sim: vem ligado de fábrica.
+  ///
+  /// Quem instalou antes de 19/12 tem `false` gravado na linha (era o
+  /// padrão da coluna) e continua assim até ligar. Virar sozinho pediria
+  /// uma versão nova do esquema, e um aparelho com esquema mais novo deixa
+  /// de mandar o catálogo para os que ainda não atualizaram.
+  Future<bool> atalhoDaTrava() async {
+    final linha = await _ajustesDoAparelho();
+    return linha?.atalhoDaTrava ?? true;
+  }
+
+  Future<void> definirAtalhoDaTrava(bool ligado) {
+    return _gravarAjustesDoAparelho(
+      AjustesDoAparelhoCompanion(atalhoDaTrava: Value(ligado)),
+    );
+  }
+
+  /// Se a criança pega foto da galeria para o fundo sem o PIN.
+  Future<bool> galeriaLiberada() async {
+    final linha = await _ajustesDoAparelho();
+    return linha?.galeriaLiberada ?? false;
+  }
+
+  Future<void> definirGaleriaLiberada(bool liberada) {
+    return _gravarAjustesDoAparelho(
+      AjustesDoAparelhoCompanion(galeriaLiberada: Value(liberada)),
     );
   }
 
@@ -159,7 +288,23 @@ class Banco extends _$Banco {
   ///    terceira variação do mesmo vazamento;
   ///  * não conferia se o perfil está ativo;
   ///  * não conferia se a coleção que libera o vídeo ainda existe.
-  Future<Set<String>> idsVisiveis(String perfilId) async {
+  ///
+  /// O rodízio (docs/rodizio-automatico.md) entra aqui, DEPOIS da regra, e
+  /// só tira: um vídeo guardado precisa sumir também de "Escolhidos pra você", da
+  /// busca e do "Continuar assistindo", e a única forma de garantir isso é
+  /// todas lerem o mesmo conjunto.
+  Future<Set<String>> idsVisiveis(String perfilId, {DateTime? agora}) async {
+    final aprovados = await _idsPelaRegra(perfilId);
+    if (aprovados.isEmpty) return aprovados;
+    final escondidos = await _escondidosPeloRodizio(
+      perfilId,
+      aprovados,
+      agora ?? DateTime.now(),
+    );
+    return escondidos.isEmpty ? aprovados : aprovados.difference(escondidos);
+  }
+
+  Future<Set<String>> _idsPelaRegra(String perfilId) async {
     final linhas = await customSelect(
       '''
       SELECT v.id AS id
@@ -209,9 +354,134 @@ class Banco extends _$Banco {
     return linhas.map((l) => l.read<String>('id')).toSet();
   }
 
+  /// Quem o rodízio esconde deste perfil, entre os [aprovados] — §3.3.
+  Future<Set<String>> _escondidosPeloRodizio(
+    String perfilId,
+    Set<String> aprovados,
+    DateTime agora,
+  ) async {
+    final perfil = await (select(
+      perfisDeCrianca,
+    )..where((p) => p.id.equals(perfilId))).getSingleOrNull();
+    if (perfil == null) return const {};
+    final prateleiras = await prateleirasDoRodizio(
+      perfil.familiaId,
+      agora: agora,
+    );
+    if (prateleiras.isEmpty) return const {};
+
+    // As categorias que valem para o perfil: as liberadas, se ele é
+    // restrito; todas da família, se não é. Uma categoria que o perfil não
+    // enxerga não pode segurar à vista um vídeo guardado em outra.
+    final liberadas =
+        await (select(acessosDoPerfil)..where(
+              (a) => a.perfilId.equals(perfilId) & a.deletadoEm.isNull(),
+            ))
+            .map((a) => a.colecaoId)
+            .get();
+    final daFamilia = (await colecoesDaFamilia(perfil.familiaId))
+        .map((c) => c.id)
+        .toSet();
+    final valem = liberadas.isEmpty
+        ? daFamilia
+        : daFamilia.intersection(liberadas.toSet());
+
+    final itens =
+        await (select(itensDaColecao)..where(
+              (i) =>
+                  i.colecaoId.isIn(valem) &
+                  i.videoId.isIn(aprovados) &
+                  i.deletadoEm.isNull(),
+            ))
+            .get();
+    final categoriasDoVideo = <String, Set<String>>{};
+    for (final i in itens) {
+      (categoriasDoVideo[i.videoId] ??= {}).add(i.colecaoId);
+    }
+    return escondidosPeloRodizio(
+      categoriasDoVideo: categoriasDoVideo,
+      prateleiras: prateleiras,
+    );
+  }
+
+  /// A prateleira da semana de cada categoria com rodízio da família —
+  /// docs/rodizio-automatico.md, §3.2. Categoria sem rodízio não aparece.
+  ///
+  /// A conta é da FAMÍLIA, não do perfil: só entram vídeos aprovados e
+  /// aptos, e entram para todos os filhos igual. Se dependesse do perfil,
+  /// cada um veria uma prateleira diferente na mesma categoria.
+  Future<Map<String, PrateleiraDaSemana>> prateleirasDoRodizio(
+    String familiaId, {
+    DateTime? agora,
+  }) async {
+    final momento = agora ?? DateTime.now();
+    final comRodizio =
+        await (select(colecoes)..where(
+              (c) =>
+                  c.familiaId.equals(familiaId) &
+                  c.deletadoEm.isNull() &
+                  c.rodizioPorVez.isNotNull(),
+            ))
+            .get();
+    if (comRodizio.isEmpty) return const {};
+
+    // Tirados há pouco ainda contam no ciclo até a próxima troca (ver
+    // `calcularPrateleira`); oito dias cobrem qualquer semana.
+    final corte = momento.subtract(const Duration(days: 8));
+    final linhas = await customSelect(
+      '''
+      SELECT ic.colecao_id AS colecao, ic.video_id AS video,
+             v.youtube_id AS youtube,
+             ic.atualizado_em AS adicionado, ic.deletado_em AS removido
+      FROM itens_da_colecao ic
+      JOIN videos v             ON v.id = ic.video_id
+      JOIN videos_da_familia fv ON fv.video_id = v.id
+      WHERE ic.colecao_id IN (${List.filled(comRodizio.length, '?').join(', ')})
+        AND fv.familia_id = ?
+        AND fv.estado = ?
+        AND fv.deletado_em IS NULL
+        AND v.aptidao = ?
+        AND v.deletado_em IS NULL
+        AND (ic.deletado_em IS NULL OR ic.deletado_em > ?)
+      ''',
+      variables: [
+        for (final c in comRodizio) Variable<String>(c.id),
+        Variable<String>(familiaId),
+        Variable<String>(EstadoDoVideo.aprovado.name),
+        Variable<String>(Aptidao.ok.name),
+        Variable<DateTime>(corte),
+      ],
+      readsFrom: {itensDaColecao, videos, videosDaFamilia},
+    ).get();
+
+    final porColecao = <String, List<ItemElegivel>>{};
+    for (final l in linhas) {
+      (porColecao[l.read<String>('colecao')] ??= []).add(
+        ItemElegivel(
+          videoId: l.read<String>('video'),
+          youtubeId: l.read<String>('youtube'),
+          adicionadoEm: l.readNullable<DateTime>('adicionado'),
+          removidoEm: l.readNullable<DateTime>('removido'),
+        ),
+      );
+    }
+
+    return {
+      for (final c in comRodizio)
+        c.id: calcularPrateleira(
+          colecaoId: c.id,
+          itens: porColecao[c.id] ?? const [],
+          porVez: c.rodizioPorVez!,
+          dia: c.rodizioDia,
+          desde: c.rodizioDesde,
+          agora: momento,
+        ),
+    };
+  }
+
   /// Os vídeos que o perfil pode ver, já como registros completos.
-  Future<List<Video>> videosVisiveis(String perfilId) async {
-    final permitidos = await idsVisiveis(perfilId);
+  Future<List<Video>> videosVisiveis(String perfilId, {DateTime? agora}) async {
+    final permitidos = await idsVisiveis(perfilId, agora: agora);
     if (permitidos.isEmpty) return const [];
     return (select(videos)..where((v) => v.id.isIn(permitidos))).get();
   }
@@ -228,10 +498,12 @@ class Banco extends _$Banco {
     required String perfilId,
     required String familiaId,
     List<Video>? visiveis,
+    DateTime? agora,
   }) async {
+    final momento = agora ?? DateTime.now();
     // `visiveis` deixa a home passar o conjunto que ela já leu — a regra da
     // §8 é a mesma, só não roda três vezes por abertura da tela.
-    final conjunto = visiveis ?? await videosVisiveis(perfilId);
+    final conjunto = visiveis ?? await videosVisiveis(perfilId, agora: momento);
     if (conjunto.isEmpty) return const [];
     final porId = {for (final v in conjunto) v.id: v};
 
@@ -283,18 +555,28 @@ class Banco extends _$Banco {
       (itensPorColecao[item.colecaoId] ??= []).add(item);
     }
 
+    // Um vídeo guardado no rodízio desta categoria mas à vista em outra
+    // continua no conjunto visível — e aparece só na linha da outra.
+    final prateleiras = await prateleirasDoRodizio(familiaId, agora: momento);
+
     final resultado = <ColecaoComVideos>[];
     for (final colecao in todasAsColecoes) {
       final itens = itensPorColecao[colecao.id] ?? const <ItemDaColecao>[];
+      final prateleira = prateleiras[colecao.id];
 
       final videosDaColecao = itens
+          .where((i) => prateleira?.aVista.contains(i.videoId) ?? true)
           .map((i) => porId[i.videoId])
           .whereType<Video>()
           .toList();
 
       if (videosDaColecao.isNotEmpty) {
         resultado.add(
-          ColecaoComVideos(colecao: colecao, videos: videosDaColecao),
+          ColecaoComVideos(
+            colecao: colecao,
+            videos: videosDaColecao,
+            voltaram: prateleira?.voltaram ?? const {},
+          ),
         );
       }
     }
@@ -343,6 +625,26 @@ class Banco extends _$Banco {
     return resultado;
   }
 
+  /// Onde cada vídeo do "Continuar assistindo" parou, em segundos — a barra
+  /// de progresso dos cards. Segue a mesma regra da prateleira: vale o
+  /// evento mais recente de cada vídeo, e vídeo concluído não entra.
+  Future<Map<String, int>> ondeParou(String perfilId) async {
+    final eventos =
+        await (select(eventosDeReproducao)
+              ..where((e) => e.perfilId.equals(perfilId))
+              ..orderBy([(e) => OrderingTerm.desc(e.iniciadoEm)])
+              ..limit(200))
+            .get();
+    final vistos = <String>{};
+    final resultado = <String, int>{};
+    for (final evento in eventos) {
+      if (!vistos.add(evento.videoId)) continue;
+      if (evento.concluido || evento.posicaoSeg <= 0) continue;
+      resultado[evento.videoId] = evento.posicaoSeg;
+    }
+    return resultado;
+  }
+
   /// Fila de pendentes — a tela inicial da área de pais (§13.2).
   ///
   /// Só o que ainda pode dar certo. Vídeo já reprovado tecnicamente não é
@@ -359,8 +661,11 @@ class Banco extends _$Banco {
               videosDaFamilia.estado.equalsValue(EstadoDoVideo.pendente) &
               // O que veio de canal ou playlist espera o pai em
               // [paraRevisar]: se entrasse aqui, a área de pais rodaria o
-              // pré-voo nele sozinha e o liberaria sem ninguém olhar.
-              videosDaFamilia.origemFonteId.isNull() &
+              // pré-voo nele sozinha e o liberaria sem ninguém olhar. A
+              // exceção é o canal de confiança — ali o pai já disse sim
+              // de antemão, e só falta o pré-voo.
+              (videosDaFamilia.origemFonteId.isNull() |
+                  videosDaFamilia.liberadoSozinho.equals(true)) &
               videosDaFamilia.deletadoEm.isNull() &
               videos.deletadoEm.isNull() &
               videos.aptidao.isNotIn([
@@ -469,6 +774,9 @@ class Banco extends _$Banco {
             videosDaFamilia.familiaId.equals(familiaId) &
                 videosDaFamilia.estado.equalsValue(EstadoDoVideo.pendente) &
                 videosDaFamilia.origemFonteId.isNotNull() &
+                // Canal de confiança não pede o "sim" do pai — vai para
+                // [pendentes], que roda o pré-voo.
+                videosDaFamilia.liberadoSozinho.equals(false) &
                 videosDaFamilia.deletadoEm.isNull() &
                 videos.deletadoEm.isNull() &
                 videos.aptidao.isNotIn([
@@ -502,6 +810,47 @@ class Banco extends _$Banco {
           )
           ..orderBy([(f) => OrderingTerm.asc(f.criadoEm)]))
         .get();
+  }
+
+  /// Liga ou desliga o "canal de confiança" de uma fonte.
+  ///
+  /// Vale para o que CHEGAR: o que já espera em "Novos dos canais" continua
+  /// esperando, porque o interruptor diz "liberar sozinho o que chegar", e
+  /// liberar de uma vez a fila acumulada seria uma decisão que o pai não
+  /// tomou.
+  ///
+  /// Desligar devolve à revisão o que entrou pela confiança e ainda não
+  /// passou pelo pré-voo (rede caída, limite do YouTube). Sem isto, um
+  /// "Verificar de novo" depois de desligar liberaria vídeos de um canal no
+  /// qual o pai acabou de deixar de confiar.
+  Future<void> definirAutoAprovar(
+    String fonteId,
+    bool autoAprovar, {
+    DateTime? agora,
+  }) {
+    final momento = agora ?? DateTime.now();
+    return transaction(() async {
+      await (update(fontes)..where((f) => f.id.equals(fonteId))).write(
+        FontesCompanion(
+          autoAprovar: Value(autoAprovar),
+          atualizadoEm: Value(momento),
+        ),
+      );
+      if (autoAprovar) return;
+      await (update(videosDaFamilia)..where(
+            (p) =>
+                p.origemFonteId.equals(fonteId) &
+                p.estado.equalsValue(EstadoDoVideo.pendente) &
+                p.liberadoSozinho.equals(true) &
+                p.deletadoEm.isNull(),
+          ))
+          .write(
+            VideosDaFamiliaCompanion(
+              liberadoSozinho: const Value(false),
+              atualizadoEm: Value(momento),
+            ),
+          );
+    });
   }
 
   /// Para de seguir um canal ou playlist.
@@ -645,6 +994,142 @@ class Banco extends _$Banco {
         atualizadoEm: Value(momento),
       ),
     );
+    // Os apps liberados são só deste aparelho e não viajam: podem sair de
+    // verdade, sem marca de exclusão.
+    await (delete(
+      appsLiberados,
+    )..where((a) => a.perfilId.equals(perfilId))).go();
+    // O fundo viaja (esquema 15): sai com marca de exclusão, como as
+    // liberações, senão voltaria na rodada seguinte do Drive. Uma foto
+    // guardada deixa o arquivo na pasta dos fundos: o banco não mexe em
+    // arquivo.
+    await (update(
+      fundosDosPerfis,
+    )..where((f) => f.perfilId.equals(perfilId))).write(
+      FundosDosPerfisCompanion(
+        deletadoEm: Value(momento),
+        atualizadoEm: Value(momento),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------
+  // Fundo da home — o tema ou a foto que a criança escolheu.
+  // -------------------------------------------------------------------
+
+  /// O fundo escolhido para o perfil neste aparelho, ou `null` para o
+  /// cenário de sempre.
+  Future<FundoDoPerfil?> fundoDoPerfil(String perfilId) {
+    return (select(fundosDosPerfis)
+          ..where((f) => f.perfilId.equals(perfilId) & f.deletadoEm.isNull()))
+        .getSingleOrNull();
+  }
+
+  /// A criança escolheu um tema — ou, com [tema] nulo, o cenário de sempre.
+  /// A foto guardada continua guardada, só deixa de ser o fundo.
+  Future<void> escolherTemaDoPerfil(
+    String perfilId,
+    String? tema, {
+    DateTime? agora,
+  }) {
+    final momento = agora ?? DateTime.now();
+    // O upsert grava só as colunas presentes: a `foto` fica como estava.
+    return into(fundosDosPerfis).insertOnConflictUpdate(
+      FundosDosPerfisCompanion.insert(
+        perfilId: perfilId,
+        tema: Value(tema),
+        usaFoto: const Value(false),
+        escolhidoEm: momento,
+        atualizadoEm: Value(momento),
+        deletadoEm: const Value(null),
+      ),
+    );
+  }
+
+  /// A criança voltou para a foto que já estava guardada. Sem foto
+  /// guardada, nada muda.
+  Future<void> usarFotoDoPerfil(String perfilId, {DateTime? agora}) {
+    final momento = agora ?? DateTime.now();
+    return (update(fundosDosPerfis)..where(
+          (f) =>
+              f.perfilId.equals(perfilId) &
+              f.foto.isNotNull() &
+              f.deletadoEm.isNull(),
+        ))
+        .write(
+          FundosDosPerfisCompanion(
+            usaFoto: const Value(true),
+            escolhidoEm: Value(momento),
+            atualizadoEm: Value(momento),
+          ),
+        );
+  }
+
+  /// Guarda uma foto nova da galeria e passa a usá-la como fundo.
+  ///
+  /// Devolve a foto que ela substituiu, para quem chamou apagar o arquivo —
+  /// o banco não mexe em arquivo nenhum.
+  Future<String?> guardarFotoDoPerfil(
+    String perfilId,
+    String foto, {
+    DateTime? agora,
+  }) async {
+    final anterior = (await fundoDoPerfil(perfilId))?.foto;
+    final momento = agora ?? DateTime.now();
+    await into(fundosDosPerfis).insertOnConflictUpdate(
+      FundosDosPerfisCompanion.insert(
+        perfilId: perfilId,
+        foto: Value(foto),
+        usaFoto: const Value(true),
+        escolhidoEm: momento,
+        atualizadoEm: Value(momento),
+        deletadoEm: const Value(null),
+      ),
+    );
+    return anterior == foto ? null : anterior;
+  }
+
+  // -------------------------------------------------------------------
+  // Apps liberados — a home com seções da tela inicial.
+  // -------------------------------------------------------------------
+
+  /// Os pacotes liberados para o perfil neste aparelho.
+  Future<Set<String>> pacotesLiberados(String perfilId) async {
+    final linhas = await (select(
+      appsLiberados,
+    )..where((a) => a.perfilId.equals(perfilId))).get();
+    return {for (final l in linhas) l.pacote};
+  }
+
+  /// Os apps que pelo menos um perfil deste aparelho pode usar.
+  Future<Set<String>> pacotesLiberadosEmAlgumPerfil() async {
+    final linhas = await select(appsLiberados).get();
+    return {for (final l in linhas) l.pacote};
+  }
+
+  /// Libera ou tira um app do perfil. Liberar de novo o que já está
+  /// liberado não muda nada.
+  Future<void> definirAppLiberado({
+    required String perfilId,
+    required String pacote,
+    required bool liberado,
+    DateTime? agora,
+  }) async {
+    if (!liberado) {
+      await (delete(appsLiberados)..where(
+            (a) => a.perfilId.equals(perfilId) & a.pacote.equals(pacote),
+          ))
+          .go();
+      return;
+    }
+    await into(appsLiberados).insert(
+      AppsLiberadosCompanion.insert(
+        perfilId: perfilId,
+        pacote: pacote,
+        liberadoEm: agora ?? DateTime.now(),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
   }
 
   // -------------------------------------------------------------------
@@ -735,6 +1220,60 @@ class Banco extends _$Banco {
       );
     // `sum` de conjunto vazio devolve NULL, não zero.
     return (await consulta.getSingle()).read(soma) ?? 0;
+  }
+
+  /// Segundos que o perfil passou hoje fora do Burrow — nos jogos, na
+  /// câmera, na galeria (`ForaDoBurrow`).
+  Future<int> segundosEmAppsHoje(String perfilId, {DateTime? agora}) async {
+    final desde = inicioDoDia(agora ?? DateTime.now());
+    final soma = usosDeApps.segundos.sum();
+    final consulta = selectOnly(usosDeApps)
+      ..addColumns([soma])
+      ..where(
+        usosDeApps.perfilId.equals(perfilId) &
+            usosDeApps.iniciadoEm.isBiggerOrEqualValue(desde),
+      );
+    return (await consulta.getSingle()).read(soma) ?? 0;
+  }
+
+  /// O tempo de tela do dia: os vídeos e o tempo fora do Burrow, no mesmo
+  /// limite. Para a criança, o jogo e o vídeo são o mesmo tablet.
+  Future<int> segundosDeTelaHoje(String perfilId, {DateTime? agora}) async {
+    return await segundosAssistidosHoje(perfilId, agora: agora) +
+        await segundosEmAppsHoje(perfilId, agora: agora);
+  }
+
+  /// Abre um trecho de tempo fora do Burrow e devolve o id, para
+  /// `ForaDoBurrow` acumular nele. [pacote] nulo: a criança saiu sem ser
+  /// por um app da home.
+  Future<String> iniciarUsoDeApp({
+    required String perfilId,
+    String? pacote,
+    DateTime? agora,
+  }) async {
+    final id = const Uuid().v4();
+    await into(usosDeApps).insert(
+      UsosDeAppsCompanion.insert(
+        id: id,
+        perfilId: perfilId,
+        pacote: Value(pacote),
+        iniciadoEm: agora ?? DateTime.now(),
+      ),
+    );
+    return id;
+  }
+
+  /// Soma tempo ao trecho. Incrementado em SQL, pelo mesmo motivo de
+  /// [acumularNoEvento]: duas gravações que se cruzassem perderiam tempo.
+  Future<void> acumularNoUsoDeApp({
+    required String usoId,
+    required int segundos,
+  }) async {
+    await customUpdate(
+      'UPDATE usos_de_apps SET segundos = segundos + ? WHERE id = ?',
+      variables: [Variable<int>(segundos), Variable<String>(usoId)],
+      updates: {usosDeApps},
+    );
   }
 
   /// Minutos extras que o responsável liberou hoje para este perfil.
@@ -857,7 +1396,7 @@ class Banco extends _$Banco {
       horaInicio: regra.horaInicio,
       horaFim: regra.horaFim,
       diasSemana: PoliticaDeTempo.diasDeCsv(regra.diasSemana),
-      segundosHoje: await segundosAssistidosHoje(perfilId, agora: momento),
+      segundosHoje: await segundosDeTelaHoje(perfilId, agora: momento),
       minutosExtras: await minutosExtrasHoje(perfilId, agora: momento),
       agora: momento,
     );
@@ -914,6 +1453,62 @@ class Banco extends _$Banco {
     );
   }
 
+  /// Liga, ajusta ou desliga ([porVez] `null`) o rodízio de uma categoria.
+  ///
+  /// Ligar pela primeira vez marca o início do ciclo em [agora]; ajustar
+  /// depois mantém o início, para a conta das semanas não recomeçar a cada
+  /// toque nos botões.
+  Future<void> definirRodizio({
+    required String colecaoId,
+    required int? porVez,
+    int? dia,
+    DateTime? agora,
+  }) async {
+    final momento = agora ?? DateTime.now();
+    final atual = await (select(
+      colecoes,
+    )..where((c) => c.id.equals(colecaoId))).getSingleOrNull();
+    if (atual == null) return;
+    await (update(colecoes)..where((c) => c.id.equals(colecaoId))).write(
+      ColecoesCompanion(
+        rodizioPorVez: Value(porVez),
+        rodizioDia: dia == null ? const Value.absent() : Value(dia),
+        rodizioDesde: Value(
+          porVez == null ? atual.rodizioDesde : atual.rodizioDesde ?? momento,
+        ),
+        atualizadoEm: Value(momento),
+      ),
+    );
+  }
+
+  /// "Trocar agora" — a prateleira da semana que vem, já.
+  ///
+  /// Recuar o início do ciclo uma semana avança a conta em um, sem gravar
+  /// estado nenhum: continua determinístico e sincroniza como qualquer
+  /// edição de categoria.
+  Future<void> trocarRodizioAgora(String colecaoId, {DateTime? agora}) async {
+    final momento = agora ?? DateTime.now();
+    final atual = await (select(
+      colecoes,
+    )..where((c) => c.id.equals(colecaoId))).getSingleOrNull();
+    if (atual == null || atual.rodizioPorVez == null) return;
+    final desde = atual.rodizioDesde ?? inicioDoCicloPadrao;
+    await (update(colecoes)..where((c) => c.id.equals(colecaoId))).write(
+      ColecoesCompanion(
+        rodizioDesde: Value(
+          DateTime(
+            desde.year,
+            desde.month,
+            desde.day - 7,
+            desde.hour,
+            desde.minute,
+          ),
+        ),
+        atualizadoEm: Value(momento),
+      ),
+    );
+  }
+
   /// Remoção é lógica, não física — `deletadoEm`.
   ///
   /// Apagar a linha de verdade impediria o servidor de contar a outro
@@ -941,11 +1536,15 @@ class Banco extends _$Banco {
   /// Um par que foi removido antes é RESSUSCITADO em vez de duplicado —
   /// mesmo cuidado que `Importador._garantirPermissao` já toma com as
   /// permissões: sem isto, tirar e repor um vídeo estouraria a chave.
+  ///
+  /// O `atualizadoEm` também é a data de chegada para o rodízio: o vídeo
+  /// recém-posto fica à vista por fora da conta durante uma semana.
   Future<void> porNaColecao({
     required String colecaoId,
     required String videoId,
+    DateTime? agora,
   }) async {
-    final agora = DateTime.now();
+    agora ??= DateTime.now();
     await into(itensDaColecao).insertOnConflictUpdate(
       ItensDaColecaoCompanion.insert(
         colecaoId: colecaoId,
@@ -1033,6 +1632,42 @@ class Banco extends _$Banco {
     );
   }
 
+  /// Os vídeos de uma categoria, para a tela do rodízio — visão do pai.
+  ///
+  /// [ItemDoRodizio.elegivel] diz se o vídeo entra na conta: só aprovado e
+  /// apto na família ocupa vaga. O resto aparece na lista com "fora do
+  /// rodízio", para o pai não procurar um vídeo que nunca vai girar.
+  Future<List<ItemDoRodizio>> itensDoRodizio({
+    required String familiaId,
+    required String colecaoId,
+  }) async {
+    final q =
+        select(itensDaColecao).join([
+          innerJoin(videos, videos.id.equalsExp(itensDaColecao.videoId)),
+          leftOuterJoin(
+            videosDaFamilia,
+            videosDaFamilia.videoId.equalsExp(videos.id) &
+                videosDaFamilia.familiaId.equals(familiaId) &
+                videosDaFamilia.deletadoEm.isNull(),
+          ),
+        ])..where(
+          itensDaColecao.colecaoId.equals(colecaoId) &
+              itensDaColecao.deletadoEm.isNull() &
+              videos.deletadoEm.isNull(),
+        );
+    final linhas = await q.get();
+    return [
+      for (final l in linhas)
+        ItemDoRodizio(
+          video: l.readTable(videos),
+          elegivel:
+              l.readTableOrNull(videosDaFamilia)?.estado ==
+                  EstadoDoVideo.aprovado &&
+              l.readTable(videos).aptidao == Aptidao.ok,
+        ),
+    ]..sort((a, b) => a.video.titulo.compareTo(b.video.titulo));
+  }
+
   /// Em que categorias este vídeo está — para a tela do pai marcar quais.
   Future<Set<String>> colecoesDoVideo(String videoId) async {
     final itens = await (select(
@@ -1045,8 +1680,12 @@ class Banco extends _$Banco {
   ///
   /// Usado antes de abrir o player, para o caso da §11.5: a criança volta a
   /// um vídeo que foi bloqueado depois de ela tê-lo visto na tela.
-  Future<bool> visivel(String perfilId, String videoId) async {
-    final permitidos = await idsVisiveis(perfilId);
+  Future<bool> visivel(
+    String perfilId,
+    String videoId, {
+    DateTime? agora,
+  }) async {
+    final permitidos = await idsVisiveis(perfilId, agora: agora);
     return permitidos.contains(videoId);
   }
 }
@@ -1074,9 +1713,23 @@ class ItemDaFila {
   final VideoDaFamilia permissao;
 }
 
+/// Um vídeo da categoria na tela do rodízio.
+class ItemDoRodizio {
+  const ItemDoRodizio({required this.video, required this.elegivel});
+  final Video video;
+  final bool elegivel;
+}
+
 /// Uma coleção já resolvida com os vídeos visíveis dela — modo criança.
 class ColecaoComVideos {
-  const ColecaoComVideos({required this.colecao, required this.videos});
+  const ColecaoComVideos({
+    required this.colecao,
+    required this.videos,
+    this.voltaram = const {},
+  });
   final Colecao colecao;
   final List<Video> videos;
+
+  /// Ids dos vídeos que voltaram do rodízio nesta semana — "🔄 Voltou!".
+  final Set<String> voltaram;
 }

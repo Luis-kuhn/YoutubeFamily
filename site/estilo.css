@@ -1,0 +1,161 @@
+/* Mesma paleta do app (lib/kid/cores.dart): creme, violeta-ameixa, coral,
+   amarelo-luz e o céu da home da criança. */
+:root {
+  color-scheme: light dark;
+  --fundo: light-dark(#FFF9EF, #17113A);
+  --superficie: light-dark(#FFFFFF, #221A52);
+  --ceu: light-dark(#D7EEFB, #1E2A5C);
+  --violeta: light-dark(#4E3BB8, #B9AEFF);
+  --violeta-forte: #4E3BB8;
+  --violeta-fundo: #3A2B94;
+  --coral: #FF715B;
+  --coral-fundo: #E0533E;
+  --amarelo: #FFD13B;
+  --lavanda: light-dark(#E4DDF8, #3A2F78);
+  --tinta: light-dark(#2D2264, #F2EEFF);
+  --suave: light-dark(#665C9E, #C9C0F2);
+  --sombra: light-dark(rgba(58, 43, 148, .16), rgba(0, 0, 0, .4));
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: 400 17px/1.6 "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-x: clip;
+}
+h1, h2, h3 { font-family: "Fredoka", "Nunito", system-ui, sans-serif; font-weight: 600; line-height: 1.08; margin: 0 0 .4em; }
+h1 { font-size: clamp(36px, 6vw, 56px); color: var(--violeta); }
+h2 { font-size: clamp(28px, 4vw, 40px); color: var(--violeta); }
+h3 { font-size: 22px; line-height: 1.2; }
+p { margin: 0 0 1em; }
+a { color: var(--violeta); text-underline-offset: 3px; }
+img { display: block; max-width: 100%; height: auto; }
+
+.faixa { padding: 56px 16px; }
+.miolo { max-width: 1180px; margin: 0 auto; }
+.estreito { max-width: 720px; margin: 0 auto; }
+
+/* Topo */
+.topo { background: var(--ceu); padding: 14px 16px; }
+.topo .miolo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.marca img { width: 168px; }
+
+/* Botões no jeito do app: pílula com "lábio" embaixo. */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 22px; border-radius: 999px;
+  font: 800 17px/1.2 "Nunito", system-ui, sans-serif; text-decoration: none;
+  background: var(--coral); color: #fff; box-shadow: 0 4px 0 var(--coral-fundo);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.botao:hover { transform: translateY(1px); box-shadow: 0 3px 0 var(--coral-fundo); }
+.botao:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+.botao.violeta { background: var(--violeta-forte); box-shadow: 0 4px 0 var(--violeta-fundo); }
+.botao.pequeno { min-height: 44px; padding: 8px 18px; font-size: 15px; }
+
+/* Capa */
+.capa { background: var(--ceu); padding: 24px 16px 64px; }
+.capa .miolo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; }
+.capa p.lead { font-size: 20px; color: var(--suave); max-width: 34ch; }
+.acoes { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: center; margin-top: 8px; }
+.nota { font-size: 15px; color: var(--suave); }
+
+.tablet {
+  background: #2D2264; padding: 12px; border-radius: 30px;
+  box-shadow: 0 24px 60px var(--sombra);
+}
+.tablet img { border-radius: 20px; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+
+/* Três passos do pai */
+.passos-pai { background: var(--violeta-forte); color: #F2EEFF; }
+.passos-pai h2 { color: #fff; }
+.passos-pai ol { list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; counter-reset: p; }
+.passos-pai li { background: #5A46C7; border-radius: 24px; padding: 24px; counter-increment: p; }
+.passos-pai li::before {
+  content: counter(p); display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 14px;
+  border-radius: 50%; background: var(--amarelo); color: #2D2264; font: 600 22px "Fredoka", sans-serif;
+}
+.passos-pai h3 { color: #fff; }
+.passos-pai p { margin: 0; color: #E4DDF8; }
+
+/* Recursos: captura e texto lado a lado */
+.recurso { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: center; }
+.recurso + .recurso { margin-top: 72px; }
+.recurso.virado .tablet { order: 2; }
+.recurso ul { padding-left: 1.2em; margin: 0; }
+.recurso li { margin-bottom: .4em; }
+.recurso li::marker { color: var(--coral); }
+
+/* Acesso antecipado: o selo e a faixa da lista fechada. */
+.selo-vip {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 16px;
+  padding: 6px 16px 6px 12px; border-radius: 999px;
+  background: #2D2264; color: var(--amarelo);
+  font-weight: 800; font-size: 15px;
+}
+.selo-vip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--amarelo); box-shadow: 0 0 0 4px rgba(255, 209, 59, .25); }
+
+.vip { background: #2D2264; color: #E4DDF8; }
+.vip h2 { color: #fff; }
+.vip .selo-vip { background: var(--amarelo); color: #2D2264; }
+.vip .selo-vip::before { background: #2D2264; box-shadow: none; }
+.vip .miolo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: center; }
+.vip p { max-width: 52ch; }
+.vantagens { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.vantagens li { border-top: 3px solid var(--amarelo); padding-top: 14px; }
+.vantagens b { display: block; color: #fff; font-size: 18px; margin-bottom: 4px; }
+.vantagens span { font-size: 15px; }
+
+/* Perguntas */
+.perguntas details { background: var(--superficie); border-radius: 20px; padding: 4px 22px; margin-bottom: 12px; box-shadow: 0 3px 0 var(--lavanda); }
+.perguntas summary { cursor: pointer; padding: 16px 0; font-weight: 800; font-size: 18px; list-style-position: outside; }
+.perguntas summary:focus-visible { outline: 3px solid var(--violeta); outline-offset: 2px; border-radius: 8px; }
+.perguntas details p { color: var(--suave); }
+
+/* Convite (baixar.html) */
+.convite { background: var(--ceu); padding: 24px 16px 48px; text-align: center; }
+.convite .cabaninha { width: 120px; margin: 0 auto 12px; }
+.convite p.lead { font-size: 19px; color: var(--suave); max-width: 40ch; margin-inline: auto; }
+.selos { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; list-style: none; padding: 0; margin: 18px 0 0; }
+.selos li { background: var(--superficie); border-radius: 999px; padding: 6px 16px; font-weight: 800; font-size: 15px; color: var(--violeta); box-shadow: 0 3px 0 var(--lavanda); }
+
+.passos { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
+.passos li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 18px; background: var(--superficie); border-radius: 24px; padding: 24px; box-shadow: 0 4px 0 var(--lavanda); }
+.passos .numero { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; font: 600 26px "Fredoka", sans-serif; color: #fff; }
+.passos li:nth-child(1) .numero { background: var(--coral); }
+.passos li:nth-child(2) .numero { background: var(--violeta-forte); }
+.passos li:nth-child(3) .numero { background: var(--amarelo); color: #2D2264; }
+.passos h2 { font-size: 26px; color: var(--tinta); }
+.passos p { color: var(--suave); }
+
+.guardado { background: #2D2264; color: #E4DDF8; border-radius: 28px; padding: 28px; margin-top: 28px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; border: 2px solid var(--amarelo); }
+.guardado img { width: 96px; }
+.guardado h2 { color: #fff; font-size: 26px; }
+.guardado p { margin: 0; }
+
+/* Rodapé */
+.rodape { background: var(--violeta-fundo); color: #E4DDF8; padding: 40px 16px; font-size: 15px; }
+.rodape a { color: #fff; }
+.rodape .miolo { display: grid; gap: 10px; }
+.rodape img { width: 140px; margin-bottom: 8px; }
+
+@media (max-width: 860px) {
+  .capa .miolo, .recurso, .vip .miolo, .vantagens { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .recurso.virado .tablet { order: 0; }
+  .passos-pai ol { grid-template-columns: minmax(0, 1fr); }
+  .faixa { padding: 44px 16px; }
+}
+@media (max-width: 520px) {
+  .passos li { grid-template-columns: minmax(0, 1fr); }
+  .guardado { grid-template-columns: minmax(0, 1fr); }
+  .tablet { padding: 8px; border-radius: 22px; }
+  .tablet img { border-radius: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .botao { transition: none; }
+}

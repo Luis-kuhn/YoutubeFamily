@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../dados/banco.dart';
 import '../kid/cores.dart';
+import '../l10n/idioma.dart';
 import '../ui/botao_focavel.dart';
+import '../ui/cabecalho_dos_pais.dart';
 import '../ui/campo_de_texto_tv.dart';
 import '../ui/escala.dart';
 import '../ui/item_focavel.dart';
 import '../ui/shell_paisagem.dart';
 import 'adicionar_a_categoria.dart';
+import 'rodizio_da_categoria.dart';
+import '../ui/icones.dart';
 
 /// Categorias da família — §13.5.
 ///
@@ -38,7 +42,10 @@ class TelaColecoes extends StatefulWidget {
 }
 
 class _TelaColecoesState extends State<TelaColecoes> {
-  static const _emojis = ['🎵', '🎨', '🦁', '🚀', '⚽', '📚', '🧸', '🍎'];
+  /// O que o pai pode escolher — cada um vira uma ficha desenhada
+  /// ([IconeDaCategoria]). Grava-se o emoji, que é o formato do banco e do
+  /// arquivo de texto da troca de catálogo.
+  static final _emojis = IconeDaCategoria.pares.keys.toList();
 
   final _nome = TextEditingController();
   String _emoji = _emojis.first;
@@ -117,6 +124,19 @@ class _TelaColecoesState extends State<TelaColecoes> {
     if (mounted) await _carregar();
   }
 
+  Future<void> _abrirRodizio(Colecao colecao) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => TelaRodizioDaCategoria(
+          banco: widget.banco,
+          familiaId: widget.familiaId,
+          colecaoId: colecao.id,
+        ),
+      ),
+    );
+    if (mounted) await _carregar();
+  }
+
   Future<void> _remover(Colecao colecao) async {
     await widget.banco.removerColecao(colecao.id);
     await _carregar();
@@ -125,7 +145,7 @@ class _TelaColecoesState extends State<TelaColecoes> {
   @override
   Widget build(BuildContext context) {
     return ShellPaisagem(
-      mostrarNuvens: false,
+      mostrarManchas: false,
       corpo: (context) => _carregando
           ? const Center(child: CircularProgressIndicator())
           : _corpo(context),
@@ -134,33 +154,14 @@ class _TelaColecoesState extends State<TelaColecoes> {
 
   Widget _corpo(BuildContext context) {
     final escala = Escala.de(context);
+    final t = context.textos;
 
     return ListView(
       children: [
-        Row(
-          children: [
-            BotaoFocavel(
-              rotulo: 'Voltar',
-              icone: '⬅️',
-              cor: Colors.white,
-              debugRotulo: 'voltar',
-              autofocus: true,
-              aoAtivar: () => Navigator.of(context).pop(),
-            ),
-            SizedBox(width: escala.espaco),
-            Expanded(
-              child: Text(
-                _escolhendo ? 'Categorias deste vídeo' : 'Categorias',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: escala.t(22),
-                  color: CoresCrianca.ink,
-                ),
-              ),
-            ),
-          ],
+        CabecalhoDosPais(
+          titulo: _escolhendo ? t.categoriasDesteVideo : t.paisCategorias,
+          autofocusNoVoltar: true,
         ),
-        SizedBox(height: escala.espaco),
 
         // Criar categoria também aqui no modo de escolha: o vídeo que está
         // na mão costuma ser justamente o que revela que falta a categoria.
@@ -169,7 +170,7 @@ class _TelaColecoesState extends State<TelaColecoes> {
 
         if (_colecoes.isEmpty)
           Text(
-            'Nenhuma categoria ainda. Crie a primeira aí em cima.',
+            t.categoriasNenhuma,
             style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: escala.t(14),
@@ -184,6 +185,7 @@ class _TelaColecoesState extends State<TelaColecoes> {
   }
 
   Widget _criarCategoria(Escala escala) {
+    final t = context.textos;
     return Container(
       padding: EdgeInsets.all(escala.espaco * 0.9),
       decoration: BoxDecoration(
@@ -195,7 +197,7 @@ class _TelaColecoesState extends State<TelaColecoes> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Nova categoria',
+            t.categoriasNova,
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: escala.t(15),
@@ -205,7 +207,7 @@ class _TelaColecoesState extends State<TelaColecoes> {
           SizedBox(height: escala.espaco * 0.6),
           CampoDeTextoTv(
             controlador: _nome,
-            dica: 'Nome (ex.: Música)',
+            dica: t.categoriasNomeDica,
             debugRotulo: 'nome-da-categoria',
             aoConcluir: () => setState(() {}),
           ),
@@ -217,10 +219,10 @@ class _TelaColecoesState extends State<TelaColecoes> {
           ),
           SizedBox(height: escala.espaco * 0.7),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: BotaoFocavel(
-              rotulo: 'Criar',
-              icone: '➕',
+              rotulo: t.categoriasCriar,
+              icone: Icone.mais,
               debugRotulo: 'criar-categoria',
               aoAtivar: _criar,
             ),
@@ -237,24 +239,31 @@ class _TelaColecoesState extends State<TelaColecoes> {
       aoAtivar: () => setState(() => _emoji = emoji),
       construir: (context, focado, pressionado) => AnimatedContainer(
         duration: const Duration(milliseconds: 120),
-        width: escala.t(44),
-        height: escala.t(44),
-        alignment: Alignment.center,
+        padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: escolhido ? CoresCrianca.pink : CoresCrianca.cream,
-          shape: BoxShape.circle,
+          borderRadius: BorderRadius.circular(escala.t(18)),
+          // A escolhida ganha o anel de tinta; o foco, um anel rosa — dá
+          // para ver as duas coisas ao mesmo tempo na TV.
           border: Border.all(
-            color: focado ? CoresCrianca.ink : Colors.transparent,
+            color: escolhido
+                ? CoresCrianca.ink
+                : focado
+                ? CoresCrianca.pinkDeep
+                : Colors.transparent,
             width: 3,
           ),
         ),
-        child: Text(emoji, style: TextStyle(fontSize: escala.t(20))),
+        child: Opacity(
+          opacity: escolhido || focado ? 1 : 0.75,
+          child: IconeDaCategoria(emoji, tamanho: escala.t(42)),
+        ),
       ),
     );
   }
 
   Widget _linha(Colecao colecao, int indice, Escala escala) {
     final dentro = _doVideo.contains(colecao.id);
+    final t = context.textos;
 
     return Padding(
       padding: EdgeInsets.only(bottom: escala.espaco * 0.6),
@@ -267,10 +276,7 @@ class _TelaColecoesState extends State<TelaColecoes> {
         ),
         child: Row(
           children: [
-            Text(
-              colecao.icone ?? emojiColecaoPadrao,
-              style: TextStyle(fontSize: escala.t(22)),
-            ),
+            IconeDaCategoria(colecao.icone, tamanho: escala.t(40)),
             SizedBox(width: escala.espaco * 0.6),
             Expanded(
               child: Column(
@@ -287,11 +293,14 @@ class _TelaColecoesState extends State<TelaColecoes> {
                   // Sem a contagem, o pai adiciona um lote, volta e a linha
                   // está igualzinha — parece que não funcionou.
                   Text(
-                    switch (_quantos[colecao.id] ?? 0) {
-                      0 => 'Vazia',
-                      1 => '1 vídeo',
-                      final n => '$n vídeos',
-                    },
+                    [
+                      switch (_quantos[colecao.id] ?? 0) {
+                        0 => t.categoriasVazia,
+                        final n => t.tempoVideos(n),
+                      },
+                      if (colecao.rodizioPorVez != null)
+                        t.categoriasRodizioPorVez(colecao.rodizioPorVez!),
+                    ].join(' · '),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: escala.t(11),
@@ -304,8 +313,8 @@ class _TelaColecoesState extends State<TelaColecoes> {
             if (_escolhendo)
               BotaoFocavel(
                 compacto: true,
-                rotulo: dentro ? 'Tirar' : 'Pôr aqui',
-                icone: dentro ? '✅' : '➕',
+                rotulo: dentro ? t.categoriasTirar : t.categoriasPorAqui,
+                icone: dentro ? Icone.confirmar : Icone.mais,
                 cor: dentro ? CoresCrianca.mintDeep : Colors.white,
                 debugRotulo: 'alternar-${colecao.nome}',
                 aoAtivar: () => _alternarNoVideo(colecao),
@@ -313,8 +322,8 @@ class _TelaColecoesState extends State<TelaColecoes> {
             else ...[
               BotaoFocavel(
                 compacto: true,
-                rotulo: 'Adicionar vídeos',
-                icone: '➕',
+                rotulo: t.paisAdicionarVideos,
+                icone: Icone.mais,
                 cor: CoresCrianca.mintDeep,
                 debugRotulo: 'adicionar-videos-${colecao.nome}',
                 aoAtivar: () => _adicionarVideos(colecao),
@@ -322,8 +331,19 @@ class _TelaColecoesState extends State<TelaColecoes> {
               SizedBox(width: escala.espaco * 0.5),
               BotaoFocavel(
                 compacto: true,
-                rotulo: 'Remover',
-                icone: '🗑️',
+                rotulo: t.categoriasRodizio,
+                icone: Icone.atualizar,
+                cor: colecao.rodizioPorVez != null
+                    ? CoresCrianca.sun
+                    : Colors.white,
+                debugRotulo: 'rodizio-${colecao.nome}',
+                aoAtivar: () => _abrirRodizio(colecao),
+              ),
+              SizedBox(width: escala.espaco * 0.5),
+              BotaoFocavel(
+                compacto: true,
+                rotulo: t.categoriasRemover,
+                icone: Icone.lixeira,
                 cor: Colors.white,
                 debugRotulo: 'remover-${colecao.nome}',
                 aoAtivar: () => _remover(colecao),

@@ -3,13 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../controle/pausa_dos_pais.dart';
 import '../auth/porta_com_pin.dart';
+import '../kid/cores.dart';
 import '../dados/banco.dart';
+import '../l10n/idioma.dart';
+import '../player/limite_de_volume.dart';
 import '../player/player_config.dart';
 import '../player/safe_player.dart';
 import '../tempo/contador_de_tempo.dart';
 import '../tempo/politica_de_tempo.dart';
 import '../ui/barras_do_sistema.dart';
+import '../ui/icones.dart';
 
 /// Tela de reprodução — §7, §11.3 e §11.4.
 ///
@@ -114,10 +119,19 @@ class _TelaDeReproducaoState extends State<TelaDeReproducao> {
     );
     _entrarEmTelaCheia();
     _abrir();
+    PausaDosPais.ativa.addListener(_aoMudarPausaDosPais);
+  }
+
+  /// O pai pausou pelo celular: o vídeo para junto com a tela de pausa, e o
+  /// tempo de tela para de contar (o contador só anda com o vídeo tocando).
+  /// Ao liberar, o vídeo não volta sozinho: a criança aperta o play.
+  void _aoMudarPausaDosPais() {
+    if (PausaDosPais.ativa.value) unawaited(_controller.pauseVideo());
   }
 
   @override
   void dispose() {
+    PausaDosPais.ativa.removeListener(_aoMudarPausaDosPais);
     _saidaDaSessao?.cancel();
     _sairDaTelaCheia();
     // `dispose` não pode esperar: o último flush e o fechamento do evento
@@ -127,9 +141,17 @@ class _TelaDeReproducaoState extends State<TelaDeReproducao> {
     super.dispose();
   }
 
-  void _entrarEmTelaCheia() => BarrasDoSistema.entrarNoVideo();
+  /// Junto com a tela cheia, o teto de volume dos ajustes — antes de o
+  /// player existir, para o volume já estar no teto quando o som começar.
+  void _entrarEmTelaCheia() {
+    BarrasDoSistema.entrarNoVideo();
+    unawaited(LimiteDeVolume.entrarNoVideo());
+  }
 
-  void _sairDaTelaCheia() => BarrasDoSistema.sairDoVideo();
+  void _sairDaTelaCheia() {
+    BarrasDoSistema.sairDoVideo();
+    unawaited(LimiteDeVolume.sairDoVideo());
+  }
 
   /// Revalida a visibilidade do vídeo inicial antes de montar o player pela
   /// primeira vez — §11.5.
@@ -180,7 +202,7 @@ class _TelaDeReproducaoState extends State<TelaDeReproducao> {
     if (corte == null || corte > _antecedenciaDoAviso) return null;
     if (_tempoEsgotado || _sessaoEncerrada) return null;
     final minutos = (corte.inSeconds / 60).ceil();
-    return minutos <= 1 ? 'Falta 1 minutinho' : 'Faltam $minutos minutinhos';
+    return context.textos.playerFaltamMinutos(minutos <= 1 ? 1 : minutos);
   }
 
   /// A fila chegou ao número de vídeos da regra — pausa a sessão.
@@ -333,7 +355,7 @@ class _TelaDeReproducaoState extends State<TelaDeReproducao> {
     final liberou = await confirmarComPin(
       context,
       widget.banco,
-      titulo: 'PIN para liberar mais tempo',
+      titulo: context.textos.seletorPinMaisTempo,
     );
     if (!liberou || !mounted) return;
 
@@ -383,12 +405,13 @@ class _TelaDeReproducaoState extends State<TelaDeReproducao> {
             // há "mais tempo" a pedir.
             tempoEsgotado: _tempoEsgotado || _sessaoEncerrada,
             tituloDoBloqueio: _sessaoEncerrada && !_tempoEsgotado
-                ? 'Hora de uma pausa 💤'
+                ? context.textos.playerHoraDeUmaPausa
                 : switch (_bloqueio?.motivo) {
-                    MotivoDoBloqueio.foraDoDia => 'Hoje não é dia de assistir',
+                    MotivoDoBloqueio.foraDoDia =>
+                      context.textos.bloqueioForaDoDia,
                     MotivoDoBloqueio.foraDaJanela =>
-                      'Agora não é hora de assistir',
-                    _ => 'Acabou o tempo de hoje',
+                      context.textos.bloqueioForaDaJanela,
+                    _ => context.textos.bloqueioAcabouOTempo,
                   },
             // `null` quando minuto extra não resolve: a tecla OK fica inerte
             // e a cobertura para de mandar chamar um adulto que não teria o
@@ -399,9 +422,9 @@ class _TelaDeReproducaoState extends State<TelaDeReproducao> {
             aviso: _aviso,
           ),
         ),
-        Positioned(
-          top: 12,
-          left: 12,
+        PositionedDirectional(
+          top: 16,
+          start: 16,
           child: _BotaoVoltar(onTap: () => Navigator.of(context).pop()),
         ),
       ],
@@ -415,16 +438,25 @@ class _BotaoVoltar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 64 px e branco: é a saída do vídeo para a criança, e precisa ser
+    // fácil de achar e de acertar. O preto translúcido de antes sumia sobre
+    // vídeo escuro.
     return GestureDetector(
       onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: Container(
-        width: 44,
-        height: 44,
+        width: 64,
+        height: 64,
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.5),
+          color: Colors.white,
           shape: BoxShape.circle,
+          boxShadow: CoresCrianca.sombra(y: 4, opacidade: 0.3),
         ),
-        child: const Icon(Icons.arrow_back, color: Colors.white),
+        child: IconeBurrow(
+          Icone.voltar,
+          tamanho: 38,
+          rotulo: context.textos.comumVoltar,
+        ),
       ),
     );
   }

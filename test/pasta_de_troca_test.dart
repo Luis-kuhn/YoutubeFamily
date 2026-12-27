@@ -48,10 +48,10 @@ void main() {
         texto,
         agora: DateTime(2026, 9, 6, 23, 30),
       );
-      expect(salvo.uri.pathSegments.last, 'safeyoutube-2026-09-06.txt');
+      expect(salvo.uri.pathSegments.last, 'burrow-2026-09-06.txt');
 
       final lista = await pasta.listar();
-      expect(lista.single.nome, 'safeyoutube-2026-09-06.txt');
+      expect(lista.single.nome, 'burrow-2026-09-06.txt');
       expect(await pasta.ler(lista.single), texto);
     },
   );
@@ -62,7 +62,7 @@ void main() {
     await pasta.salvar('segundo', agora: dia);
 
     final nomes = temporaria.listSync().map((e) => e.uri.pathSegments.last);
-    expect(nomes, ['safeyoutube-2026-09-06.txt']);
+    expect(nomes, ['burrow-2026-09-06.txt']);
     expect(await pasta.ler((await pasta.listar()).single), 'segundo');
   });
 
@@ -94,7 +94,7 @@ void main() {
     expect(await nova.listar(), isEmpty);
 
     await nova.salvar('x', agora: DateTime(2026, 9, 6));
-    expect((await nova.listar()).single.nome, 'safeyoutube-2026-09-06.txt');
+    expect((await nova.listar()).single.nome, 'burrow-2026-09-06.txt');
   });
 
   group('arquivo estranho vira frase, nunca exceção', () {

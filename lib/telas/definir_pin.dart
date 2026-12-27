@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../auth/pin.dart';
 import '../dados/banco.dart';
+import '../l10n/idioma.dart';
 import 'teclado_de_pin.dart';
 
 /// Primeiro acesso à área de pais — cria o PIN deste aparelho.
@@ -20,8 +21,8 @@ class DefinirPin {
 
     final primeiro = await navigator.push<String>(
       MaterialPageRoute(
-        builder: (_) => TecladoDePin(
-          titulo: 'Crie um PIN de 4 dígitos',
+        builder: (rota) => TecladoDePin(
+          titulo: rota.textos.pinCrie,
           aoDefinir: (pin) => Navigator.of(context).pop(pin),
         ),
       ),
@@ -31,8 +32,8 @@ class DefinirPin {
     if (!context.mounted) return false;
     final confirmado = await navigator.push<bool>(
       MaterialPageRoute(
-        builder: (_) => TecladoDePin(
-          titulo: 'Digite de novo para confirmar',
+        builder: (rota) => TecladoDePin(
+          titulo: rota.textos.pinConfirme,
           aoDefinir: (pin) => Navigator.of(context).pop(pin == primeiro),
         ),
       ),

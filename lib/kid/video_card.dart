@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../dados/banco.dart';
 import '../ui/escala.dart';
+import '../ui/fofo.dart';
 import '../ui/item_focavel.dart';
+import '../ui/icones.dart';
 import 'cores.dart';
 
 /// Card de vídeo do modo criança — §10 e §11.2.
 ///
-/// Raio 22px, sombra sólida deslocada, selo de duração no canto superior
-/// esquerdo, badge de play circular no canto inferior direito.
+/// Card branco de cantos bem arredondados, miniatura 16:9 recuada dentro
+/// dele, duração numa pílula violeta no canto superior esquerdo, play
+/// amarelo no inferior direito e, nos vídeos começados, a barra coral do
+/// quanto já foi visto. O foco é uma borda coral — sem sombra pesada.
 ///
 /// Construído sobre [ItemFocavel]: no toque reage a pressionar, no
 /// controle remoto reage a foco — ambos levam ao mesmo `onTocar`. Largura
@@ -22,9 +26,19 @@ class VideoCardCrianca extends StatelessWidget {
     this.corFundo,
     this.autofocus = false,
     this.altura,
+    this.selo,
+    this.ondeParouSeg,
   });
 
+  /// Onde o vídeo parou, em segundos — vira a barra coral na base da
+  /// miniatura. `null` = vídeo não começado, sem barra.
+  final int? ondeParouSeg;
+
   final Video video;
+
+  /// Etiqueta no canto superior direito da miniatura — hoje só o
+  /// "Voltou!" do rodízio, com a ficha de atualizar. `null` = nenhuma.
+  final String? selo;
   final VoidCallback onTocar;
   final Color? corFundo;
   final bool autofocus;
@@ -76,100 +90,176 @@ class VideoCardCrianca extends StatelessWidget {
       autofocus: autofocus,
       aoAtivar: onTocar,
       construir: (context, focado, pressionado) {
-        final elevado = focado || pressionado;
         final corBorda = focado
-            ? CoresCrianca.pinkDeep
+            ? CoresCrianca.coral
             : pressionado
-            ? CoresCrianca.sunDeep
-            : Colors.transparent;
+            ? CoresCrianca.lavanda
+            : const Color(0xFFC9BFF7);
+        final corDoLabio = focado
+            ? const Color(0xFFE8573F)
+            : const Color(0xFFB4A7F4);
+        final recuo = escala.t(8);
+        final raioDaMiniatura = escala.raio * 0.68;
+        final duracao = video.duracaoSeg;
+        final parou = ondeParouSeg;
+        final progresso = (parou != null && duracao != null && duracao > 0)
+            ? (parou / duracao).clamp(0.0, 1.0)
+            : null;
 
-        return AnimatedContainer(
+        final cartao = AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           curve: Curves.easeOut,
           width: largura,
           height: altura,
-          transform: Matrix4.identity()
-            ..translateByDouble(0.0, elevado ? -5.0 : 0.0, 0.0, 1.0)
-            ..rotateZ(pressionado ? -1 * 3.14159265 / 180 : 0)
-            ..scaleByDouble(focado ? 1.06 : 1.0, focado ? 1.06 : 1.0, 1.0, 1.0),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(escala.raio),
             border: Border.all(color: corBorda, width: focado ? 4 : 3),
-            boxShadow: CoresCrianca.sombra(
-              y: focado ? 10 : 6,
-              opacidade: focado ? 0.24 : 0.13,
-            ),
+            // A beirada de baixo, na cor da borda: o relevo de "botão".
+            boxShadow: [
+              BoxShadow(
+                color: corDoLabio,
+                offset: Offset(0, pressionado ? 1 : 5),
+              ),
+              BoxShadow(
+                color: CoresCrianca.violeta.withValues(alpha: 0.10),
+                offset: const Offset(0, 8),
+                blurRadius: 10,
+              ),
+            ],
           ),
-          clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Container(color: cor),
-                    Image.network(
-                      video.thumbUrl,
-                      fit: BoxFit.cover,
-                      cacheWidth: larguraDecodificada,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      loadingBuilder: (context, child, progresso) =>
-                          progresso == null ? child : const SizedBox.shrink(),
-                    ),
-                    if (video.duracaoSeg != null)
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
+              Padding(
+                padding: EdgeInsets.fromLTRB(recuo, recuo, recuo, 0),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(raioDaMiniatura),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Container(color: cor),
+                        Image.network(
+                          video.thumbUrl,
+                          fit: BoxFit.cover,
+                          cacheWidth: larguraDecodificada,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          loadingBuilder: (context, child, progresso) =>
+                              progresso == null
+                              ? child
+                              : const SizedBox.shrink(),
+                        ),
+                        // No canto, para não cobrir o rosto de ninguém.
+                        if (duracao != null)
+                          PositionedDirectional(
+                            top: escala.t(7),
+                            start: escala.t(7),
+                            child: _Pilula(
+                              cor: CoresCrianca.violeta,
+                              child: Text(
+                                _duracaoFormatada(duracao),
+                                style: TextStyle(
+                                  color: CoresCrianca.fundo,
+                                  fontSize: escala.t(11),
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: CoresCrianca.ink.withValues(alpha: 0.75),
-                            borderRadius: BorderRadius.circular(999),
+                        if (selo != null)
+                          PositionedDirectional(
+                            top: escala.t(7),
+                            end: escala.t(7),
+                            child: _Pilula(
+                              cor: CoresCrianca.amarelo,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconeBurrow(
+                                    Icone.atualizar,
+                                    tamanho: escala.t(13),
+                                    cor: CoresCrianca.violeta,
+                                  ),
+                                  SizedBox(width: escala.t(3)),
+                                  Text(
+                                    selo!,
+                                    style: TextStyle(
+                                      color: CoresCrianca.violeta,
+                                      fontSize: escala.t(10.5),
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                          child: Text(
-                            _duracaoFormatada(video.duracaoSeg!),
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: escala.t(10),
-                              fontWeight: FontWeight.w800,
+                        // Só um selo: o card inteiro é o alvo do toque.
+                        // Grande e amarelo para dizer "isto toca" a quem
+                        // ainda não lê.
+                        PositionedDirectional(
+                          bottom: escala.t(8),
+                          end: escala.t(8),
+                          child: Fofo(
+                            circulo: true,
+                            width: escala.t(38),
+                            height: escala.t(38),
+                            cor: const Color(0xFFFFC21F),
+                            corClara: const Color(0xFFFFE477),
+                            labio: const Color(0xFFE5A400),
+                            alturaDoLabio: 2.5,
+                            child: Padding(
+                              padding: EdgeInsets.only(left: escala.t(2)),
+                              child: IconeBurrow(
+                                Icone.play,
+                                tamanho: escala.t(26),
+                                cor: CoresCrianca.violeta,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    Positioned(
-                      bottom: 8,
-                      right: 8,
-                      child: Container(
-                        width: escala.t(32),
-                        height: escala.t(32),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Text(
-                            '▶️',
-                            style: TextStyle(fontSize: escala.t(14)),
-                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (progresso != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    recuo + escala.t(2),
+                    escala.t(7),
+                    recuo + escala.t(2),
+                    0,
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: escala.t(5),
+                      child: ColoredBox(
+                        color: const Color(0xFFDCD5FA),
+                        // O tempo do vídeo corre da esquerda para a direita
+                        // em qualquer língua, como no player.
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: progresso,
+                          child: const ColoredBox(color: CoresCrianca.coral),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
               Padding(
-                padding: EdgeInsets.fromLTRB(
-                  escala.espaco * 0.75,
-                  escala.espaco * 0.6,
-                  escala.espaco * 0.75,
-                  escala.espaco * 0.6,
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  recuo + escala.t(2),
+                  escala.espaco * 0.45,
+                  recuo,
+                  escala.espaco * 0.55,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,9 +269,9 @@ class VideoCardCrianca extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: escala.t(13),
-                        height: 1.25,
+                        fontWeight: FontWeight.w800,
+                        fontSize: escala.t(14),
+                        height: 1.22,
                         color: CoresCrianca.ink,
                       ),
                     ),
@@ -191,10 +281,12 @@ class VideoCardCrianca extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
                           video.canalTitulo!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: escala.t(11),
+                            fontSize: escala.t(12),
                             fontWeight: FontWeight.w700,
-                            color: CoresCrianca.inkSoft,
+                            color: const Color(0xFF7A6CC4),
                           ),
                         ),
                       ),
@@ -204,7 +296,46 @@ class VideoCardCrianca extends StatelessWidget {
             ],
           ),
         );
+
+        return AnimatedScale(
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeOut,
+          scale: focado ? 1.04 : 1.0,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              cartao,
+              // A estrelinha de adesivo no canto do card em foco.
+              if (focado)
+                PositionedDirectional(
+                  end: -escala.t(10),
+                  top: -escala.t(12),
+                  child: EstrelaAdesivo(tamanho: escala.t(32)),
+                ),
+            ],
+          ),
+        );
       },
+    );
+  }
+}
+
+/// A pílula dos selos sobre a miniatura.
+class _Pilula extends StatelessWidget {
+  const _Pilula({required this.cor, required this.child});
+
+  final Color cor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: cor,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: child,
     );
   }
 }

@@ -11,10 +11,14 @@ import 'package:safeyoutube/ui/modo_tv.dart';
 /// Este arquivo existe por causa de um bug real, encontrado num Fire Stick
 /// de verdade: descer uma seta a partir do menu caía direto no campo de
 /// busca (abrindo o teclado de tela cheia da Fire OS), e "Perfil" ficava
-/// inalcançável. A causa é que o `TextField` da busca é focável o tempo
-/// todo e a travessia direcional o escolhe por proximidade geométrica —
+/// inalcançável. A causa é que o `TextField` da busca era focável o tempo
+/// todo e a travessia direcional o escolhia por proximidade geométrica —
 /// `FocusTraversalGroup` não impede isso, porque ele ordena o Tab e não
 /// bloqueia a seta de sair do grupo.
+///
+/// O menu era um rail lateral; hoje "Buscar" e o perfil moram na barra do
+/// topo, e o campo de busca só existe depois de "Buscar" ser ativado. Os
+/// testes continuam valendo para a barra nova.
 ///
 /// O teste também pegou um segundo bug: com o catálogo vazio (o estado de
 /// um aparelho recém-instalado) NENHUM item ficava focado ao abrir, porque
@@ -86,29 +90,28 @@ void main() {
 
   String? focado() => FocusManager.instance.primaryFocus?.debugLabel;
 
-  Future<void> descer(WidgetTester tester) async {
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pump(const Duration(milliseconds: 300));
-  }
-
   testWidgets('com catálogo vazio, a home ainda abre com algo focado', (
     tester,
   ) async {
     // Num aparelho recém-instalado não existe prateleira, e era exatamente
     // aí que a tela abria morta: sem foco, nenhuma seta fazia nada.
     await montar(tester);
-    expect(focado(), 'rail-Buscar');
+    expect(focado(), 'topo-Buscar');
   });
 
-  testWidgets('descer do rail chega em Perfil, não no campo de busca', (
-    tester,
-  ) async {
+  testWidgets('de Buscar, a seta → passa por Temas e chega em Perfil, não '
+      'no campo de busca', (tester) async {
     await montar(tester);
 
-    await descer(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(focado(), 'topo-Temas');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump(const Duration(milliseconds: 300));
     expect(
       focado(),
-      'rail-Perfil',
+      'topo-Perfil',
       reason:
           'Perfil é a saída para o seletor — ficar inalcançável prende '
           'a criança dentro do perfil errado',
@@ -120,15 +123,23 @@ void main() {
 
     // Muito mais setas do que itens existem: se o campo for alcançável por
     // travessia em qualquer ponto, este laço encontra.
-    for (var i = 0; i < 8; i++) {
-      await descer(tester);
-      expect(
-        focado(),
-        startsWith('rail-'),
-        reason:
-            'seta $i saiu do rail e caiu num alvo que não devia ser '
-            'focável por controle',
-      );
+    for (final direcao in [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.arrowUp,
+    ]) {
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(direcao);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          focado(),
+          startsWith('topo-'),
+          reason:
+              'a seta $direcao saiu da barra e caiu num alvo que não devia '
+              'ser focável por controle',
+        );
+      }
     }
   });
 
@@ -136,13 +147,13 @@ void main() {
     tester,
   ) async {
     await montar(tester);
-    expect(focado(), 'rail-Buscar');
+    expect(focado(), 'topo-Buscar');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump(const Duration(milliseconds: 300));
 
-    // O campo passa a ser focável e recebe o foco — é o único caminho até
-    // ele, e é deliberado.
+    // O campo passa a existir e recebe o foco — é o único caminho até ele,
+    // e é deliberado.
     expect(
       find
           .byType(EditableText)
@@ -153,5 +164,19 @@ void main() {
           'Buscar existe para abrir o teclado; se nem assim focar, a '
           'busca ficou inutilizável no controle',
     );
+  });
+
+  testWidgets('fechar a busca devolve o foco a "Buscar"', (tester) async {
+    await montar(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // O "fechar" sumiu junto com o campo; se o foco ficasse nele, a tela
+    // pararia de responder ao controle.
+    expect(find.byType(EditableText), findsNothing);
+    expect(focado(), 'topo-Buscar');
   });
 }

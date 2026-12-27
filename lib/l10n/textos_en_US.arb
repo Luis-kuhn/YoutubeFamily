@@ -1,0 +1,5 @@
+{
+  "@@locale": "en_US",
+  "comumDiaEMes": "{mes}/{dia}",
+  "driveQuandoOutroDia": "on {mes}/{dia} at {hora}"
+}

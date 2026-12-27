@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guardar_no_app">Burrow में सेव करें</string>
+    <string name="recebido_sem_link">इस टेक्स्ट में YouTube का कोई लिंक नहीं मिला।</string>
+    <string name="recebido_guardado">Burrow में सेव हुआ 📥 अभिभावक क्षेत्र में मंज़ूर करें।</string>
+    <plurals name="recebidos_guardados">
+        <item quantity="one">%d लिंक Burrow में सेव हुआ 📥</item>
+        <item quantity="other">%d लिंक Burrow में सेव हुए 📥</item>
+    </plurals>
+    <string name="recebido_ja_estava">यह लिंक पहले से Burrow में सेव था 📥</string>
+    <string name="recebidos_cheia">प्राप्त बॉक्स भर गया है। मंज़ूर करने के लिए अभिभावक क्षेत्र खोलें।</string>
+</resources>

@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../dados/banco.dart';
 import '../dados/enums.dart';
+import '../l10n/idioma.dart';
 import 'cliente_youtube.dart';
 import 'link.dart';
 
@@ -51,6 +52,11 @@ class Importador {
   ///
   /// [aceitarPlaylistDoLink] resolve a ambiguidade de `watch?v=X&list=Y`:
   /// nulo significa "ainda não perguntei".
+  ///
+  /// [autoAprovar] é o "canal de confiança" de [fonteId]: o vídeo dispensa
+  /// o "sim" do pai, mas não o pré-voo — entra PENDENTE, marcado como
+  /// `liberadoSozinho`, e quem o promove é o `Aprovador`. Sem fonte não há
+  /// em quem confiar, e a flag é ignorada.
   Future<ResultadoDeImportacao> importar(
     String entrada, {
     required String familiaId,
@@ -67,7 +73,7 @@ class Importador {
       case LinkDePlaylist() || LinkDeCanal() || LinkDeCanalPorNome():
         return ResultadoDeImportacao(
           entrada: entrada,
-          motivo: 'É um canal ou playlist. Cadastre como fonte.',
+          motivo: Idioma.textos.ingestaoEhFonte,
           ehFonte: true,
         );
 
@@ -75,7 +81,7 @@ class Importador {
         if (ambiguo && aceitarPlaylistDoLink == null) {
           return ResultadoDeImportacao(
             entrada: entrada,
-            motivo: 'Esse link tem vídeo e playlist. Qual dos dois?',
+            motivo: Idioma.textos.ingestaoVideoEPlaylist,
             videoId: videoId,
             precisaPerguntar: true,
           );
@@ -157,7 +163,9 @@ class Importador {
             VideosCompanion.insert(
               id: idInterno,
               youtubeId: videoId,
-              titulo: dados?.titulo ?? 'Vídeo $videoId',
+              titulo:
+                  dados?.titulo ??
+                  Idioma.textos.ingestaoTituloProvisorio(videoId),
               thumbUrl: dados?.thumbUrl ?? ClienteYoutube.thumb(videoId),
               canalTitulo: Value(dados?.canalTitulo),
               aptidao: Value(aptidao),
@@ -194,10 +202,7 @@ class Importador {
       videoId: idInterno,
       aptidao: aptidao,
       importado: aptidao != Aptidao.semEmbed && aptidao != Aptidao.indisponivel,
-      motivo: aoVivo
-          ? 'Adicionado, mas é transmissão ao vivo — a duração muda e o '
-                'conteúdo não passou por revisão antes de ir ao ar.'
-          : oembed.motivo,
+      motivo: aoVivo ? Idioma.textos.ingestaoAoVivo : oembed.motivo,
     );
   }
 
@@ -251,6 +256,9 @@ class Importador {
           origemFonteId: ja.estado == EstadoDoVideo.pendente
               ? Value(fonteId)
               : const Value.absent(),
+          liberadoSozinho: ja.estado == EstadoDoVideo.pendente
+              ? Value(autoAprovar && fonteId != null)
+              : const Value.absent(),
         ),
       );
       return;
@@ -263,11 +271,12 @@ class Importador {
             id: _uuid.v4(),
             familiaId: familiaId,
             videoId: videoId,
-            estado: autoAprovar
-                ? EstadoDoVideo.aprovado
-                : EstadoDoVideo.pendente,
+            // Nunca APROVADO direto, nem com confiança: aprovado com
+            // aptidão não verificada fica invisível para a criança e fora
+            // de todas as filas do pai (ver o teste "A ARMADILHA").
+            estado: EstadoDoVideo.pendente,
             origemFonteId: Value(fonteId),
-            aprovadoEm: Value(autoAprovar ? agora : null),
+            liberadoSozinho: Value(autoAprovar && fonteId != null),
             criadoEm: agora,
           ),
         );

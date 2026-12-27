@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../kid/cores.dart';
+import '../l10n/idioma.dart';
 import 'escala.dart';
 import 'item_focavel.dart';
 
@@ -33,6 +34,7 @@ class CampoDeTextoTv extends StatefulWidget {
     this.autofocus = false,
     this.focusNode,
     this.debugRotulo,
+    this.direcao,
   });
 
   final TextEditingController controlador;
@@ -49,6 +51,10 @@ class CampoDeTextoTv extends StatefulWidget {
   final FocusNode? focusNode;
 
   final String? debugRotulo;
+
+  /// Força a direção do texto. Endereços correm da esquerda para a direita
+  /// mesmo com o app em árabe; nulo, vale a da língua.
+  final TextDirection? direcao;
 
   @override
   State<CampoDeTextoTv> createState() => _CampoDeTextoTvState();
@@ -127,17 +133,19 @@ class _CampoDeTextoTvState extends State<CampoDeTextoTv> {
             horizontal: escala.espaco,
             vertical: escala.espaco * 0.7,
           ),
+          // Creme com contorno, e não branco: o campo quase sempre mora
+          // dentro de um cartão branco, e branco sobre branco não parecia
+          // um lugar onde se escreve.
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(escala.raio),
+            color: CoresCrianca.cream,
+            borderRadius: BorderRadius.circular(escala.raio * 0.7),
             border: Border.all(
-              color: focado ? CoresCrianca.pinkDeep : Colors.transparent,
+              color: focado ? CoresCrianca.pinkDeep : CoresCrianca.contorno,
               width: 3,
             ),
-            boxShadow: CoresCrianca.sombra(
-              y: focado ? 8 : 5,
-              opacidade: focado ? 0.24 : 0.12,
-            ),
+            boxShadow: focado
+                ? CoresCrianca.sombra(y: 6, opacidade: 0.2)
+                : const [],
           ),
           child: Row(
             children: [
@@ -146,6 +154,7 @@ class _CampoDeTextoTvState extends State<CampoDeTextoTv> {
               Expanded(
                 child: Text(
                   vazio ? widget.dica : texto,
+                  textDirection: widget.direcao,
                   maxLines: widget.linhas > 1 ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -172,7 +181,7 @@ class _CampoDeTextoTvState extends State<CampoDeTextoTv> {
       ),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(escala.raio),
+        borderRadius: BorderRadius.circular(escala.raio * 0.7),
         border: Border.all(color: CoresCrianca.pinkDeep, width: 3),
         boxShadow: CoresCrianca.sombra(y: 8, opacidade: 0.24),
       ),
@@ -182,6 +191,7 @@ class _CampoDeTextoTvState extends State<CampoDeTextoTv> {
             child: TextField(
               controller: widget.controlador,
               focusNode: _focoDoCampo,
+              textDirection: widget.direcao,
               maxLines: widget.linhas,
               minLines: 1,
               onChanged: widget.aoMudar,
@@ -206,7 +216,7 @@ class _CampoDeTextoTvState extends State<CampoDeTextoTv> {
             ),
           ),
           IconButton(
-            tooltip: 'Pronto',
+            tooltip: context.textos.comumPronto,
             onPressed: _fechar,
             icon: const Icon(Icons.check, color: CoresCrianca.ink),
           ),

@@ -1,3 +1,5 @@
+import '../l10n/idioma.dart';
+
 /// Aptidão técnica de um vídeo — §4 e §6.1.
 ///
 /// Mede se o vídeo *pode* tocar, não se ele é *permitido*. Permissão é
@@ -24,6 +26,15 @@ enum Aptidao {
 
   const Aptidao(this.rotulo);
   final String rotulo;
+
+  /// O que o pai lê, na língua do app — [rotulo] é o código da
+  /// especificação.
+  String get descricao => switch (this) {
+    Aptidao.ok => Idioma.textos.aptidaoOk,
+    Aptidao.semEmbed => Idioma.textos.aptidaoSemEmbed,
+    Aptidao.indisponivel => Idioma.textos.aptidaoIndisponivel,
+    Aptidao.naoVerificado => Idioma.textos.aptidaoNaoVerificado,
+  };
 }
 
 /// Permissão de um vídeo dentro de uma família — §4, tabela `FamilyVideo`.

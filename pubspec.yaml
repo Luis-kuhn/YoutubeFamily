@@ -1,5 +1,5 @@
 name: safeyoutube
-description: "A new Flutter project."
+description: "Burrow: só os vídeos que você escolheu."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -30,6 +30,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Os textos do app em cinco línguas (`lib/l10n/`): português, inglês,
+  # espanhol, hindi e árabe. O `intl` vem na versão que o SDK fixa.
+  flutter_localizations:
+    sdk: flutter
+  intl: any
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -41,11 +46,25 @@ dependencies:
   uuid: ^4.6.0
   xml: ^7.0.1
   crypto: ^3.0.7
-  video_player: ^2.10.0
   # Pasta do arquivo de troca de catálogo (`lib/troca/pasta_de_troca.dart`).
   # Já vinha transitivo pelo `drift_flutter`; declarado porque agora é usado
   # direto, e dependência transitiva pode sumir numa atualização alheia.
   path_provider: ^2.1.6
+  # Sincronização do catálogo pelo Google Drive (`lib/sincronia/`). O
+  # `google_sign_in` só entrega o token do escopo `drive.appdata`; o Drive em
+  # si é falado com o `http` acima, sem `googleapis`. A interface de
+  # plataforma é para pedir o token FIXANDO a conta pelo e-mail: a
+  # autorização silenciosa do plugin pode voltar com outra conta do aparelho.
+  # Mesmas versões provadas no AppAmamenta (28/11/2026).
+  google_sign_in: ^7.2.0
+  google_sign_in_platform_interface: ^3.1.0
+  # A foto da galeria como fundo da home da criança (`lib/kid/temas.dart`).
+  # No Android 13+ abre o seletor de fotos do sistema, que não pede
+  # permissão nenhuma e só mostra fotos.
+  image_picker: ^1.2.4
+  # O pareamento do controle por perto (`lib/controle/pareamento.dart`): a
+  # troca de chaves X25519. Dart puro, sem nada nativo e sem rede.
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:
@@ -71,11 +90,83 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # A abertura. Um arquivo só, declarado nominalmente e não pela pasta:
-  # `flutter build` só embute o que está listado aqui, e listar o diretório
-  # inteiro faria qualquer sobra futura entrar no APK sem ninguém notar.
+  # Gera `lib/l10n/textos*.dart` a partir dos `.arb` (ver `l10n.yaml`).
+  generate: true
+
+  # A marca, recortada da arte original por tool/marca/arte_test.dart.
+  # Declare arquivo por arquivo e não a pasta: `flutter build` embute tudo
+  # que está listado, e listar o diretório faria qualquer sobra entrar no
+  # APK sem ninguém notar.
   assets:
-    - assets/video/loading.mp4
+    - assets/marca/cabaninha.png
+    - assets/marca/cabaninha_creme.png
+    - assets/marca/nome.png
+    - assets/marca/nome_creme.png
+    - assets/marca/logo_adesivo.png
+    - assets/marca/cabaninha_adesivo.png
+    # Os cenários, tirados das artes de referência por
+    # tool/marca/cenarios_test.dart.
+    - assets/cenarios/seletor.jpg
+    - assets/cenarios/home.jpg
+    - assets/cenarios/abertura.jpg
+    # Os temas de fundo que a criança escolhe, gerados de `temas/` por
+    # tool/temas/gerar.sh: o fundo em 1920 e a miniatura em 480.
+    - assets/temas/arco-iris.webp
+    - assets/temas/mini/arco-iris.webp
+    - assets/temas/gatinhos.webp
+    - assets/temas/mini/gatinhos.webp
+    - assets/temas/cachorrinhos.webp
+    - assets/temas/mini/cachorrinhos.webp
+    - assets/temas/bosque.webp
+    - assets/temas/mini/bosque.webp
+    - assets/temas/fundo-do-mar.webp
+    - assets/temas/mini/fundo-do-mar.webp
+    - assets/temas/espaco.webp
+    - assets/temas/mini/espaco.webp
+    - assets/temas/dinossauros.webp
+    - assets/temas/mini/dinossauros.webp
+    - assets/temas/monster-trucks.webp
+    - assets/temas/mini/monster-trucks.webp
+    - assets/temas/obras.webp
+    - assets/temas/mini/obras.webp
+    - assets/temas/trenzinho.webp
+    - assets/temas/mini/trenzinho.webp
+    - assets/temas/corrida.webp
+    - assets/temas/mini/corrida.webp
+    - assets/temas/doces.webp
+    - assets/temas/mini/doces.webp
+    - assets/temas/bale.webp
+    - assets/temas/mini/bale.webp
+    - assets/temas/casa-na-arvore.webp
+    - assets/temas/mini/casa-na-arvore.webp
+    - assets/temas/aurora.webp
+    - assets/temas/mini/aurora.webp
+    - assets/temas/savana.webp
+    - assets/temas/mini/savana.webp
+    - assets/temas/cidade.webp
+    - assets/temas/mini/cidade.webp
+    - assets/temas/borboletas.webp
+    - assets/temas/mini/borboletas.webp
+    - assets/temas/campo.webp
+    - assets/temas/mini/campo.webp
+    - assets/temas/estradinha.webp
+    - assets/temas/mini/estradinha.webp
+    - assets/temas/amanhecer.webp
+    - assets/temas/mini/amanhecer.webp
+    - assets/temas/ceu-de-bolinhas.webp
+    - assets/temas/mini/ceu-de-bolinhas.webp
+    - assets/temas/jardim.webp
+    - assets/temas/mini/jardim.webp
+    - assets/temas/oficina.webp
+    - assets/temas/mini/oficina.webp
+    - assets/temas/janela.webp
+    - assets/temas/mini/janela.webp
+    - assets/temas/neon.webp
+    - assets/temas/mini/neon.webp
+    - assets/temas/ondas-rosa.webp
+    - assets/temas/mini/ondas-rosa.webp
+    - assets/temas/ondas-azuis.webp
+    - assets/temas/mini/ondas-azuis.webp
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

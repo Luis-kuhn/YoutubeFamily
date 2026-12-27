@@ -54,6 +54,10 @@ class Aprovador {
             ? const Value.absent()
             : Value(r.duracao!.inSeconds),
         ultimaCheckEm: Value(agora),
+        // O carimbo é o que faz a mudança viajar: na troca de catálogo e na
+        // sincronização pelo Drive vence o `atualizadoEm` mais novo, e uma
+        // mudança sem carimbo novo perde para a versão que já estava lá.
+        atualizadoEm: Value(agora),
       ),
     );
 
@@ -67,6 +71,7 @@ class Aprovador {
         VideosDaFamiliaCompanion(
           estado: const Value(EstadoDoVideo.aprovado),
           aprovadoEm: Value(agora),
+          atualizadoEm: Value(agora),
         ),
       );
     }
@@ -75,11 +80,18 @@ class Aprovador {
   }
 
   /// Bloquear não depende de pré-voo: é decisão do pai, não do YouTube.
-  Future<void> bloquear(String videoDaFamiliaId) async {
+  ///
+  /// Carimba `atualizadoEm`: sem isso o bloqueio não vencia a mescla, e o
+  /// vídeo continuava liberado no aparelho da criança depois da troca de
+  /// catálogo ou da sincronização pelo Drive.
+  Future<void> bloquear(String videoDaFamiliaId, {DateTime? agora}) async {
     await (banco.update(
       banco.videosDaFamilia,
     )..where((f) => f.id.equals(videoDaFamiliaId))).write(
-      const VideosDaFamiliaCompanion(estado: Value(EstadoDoVideo.bloqueado)),
+      VideosDaFamiliaCompanion(
+        estado: const Value(EstadoDoVideo.bloqueado),
+        atualizadoEm: Value(agora ?? DateTime.now()),
+      ),
     );
   }
 }

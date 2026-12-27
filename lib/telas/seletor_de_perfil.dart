@@ -1,16 +1,28 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery;
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 
+import '../apps/apps_do_aparelho.dart';
+import '../auth/atalho_da_trava.dart';
 import '../auth/porta_com_pin.dart';
+import '../auth/trava_no_app.dart';
 import '../dados/banco.dart';
 import '../kid/cores.dart';
-import '../kid/mascote.dart';
+import '../kid/temas.dart';
+import '../l10n/idioma.dart';
 import '../main.dart';
+import '../sincronia/controle.dart';
 import '../tempo/politica_de_tempo.dart';
 import '../ui/botao_focavel.dart';
 import '../ui/escala.dart';
-import '../ui/item_focavel.dart';
+import '../ui/bolha_de_perfil.dart';
+import '../ui/fofo.dart';
+import '../ui/marca.dart';
 import '../ui/shell_paisagem.dart';
 import 'home_crianca.dart';
+import '../ui/icones.dart';
 
 /// Seleção de perfil — §11.1. É a tela em que o app abre.
 ///
@@ -39,11 +51,40 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
   PerfilDeCrianca? _barrado;
   SituacaoDeTempo? _situacao;
 
+  /// Perfis que chegam, saem ou se juntam pela sincronia aparecem sem
+  /// reabrir o app.
+  StreamSubscription<Set<TableUpdate>>? _mudancas;
+  Timer? _releitura;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_carregando) _carregar();
+    if (_mudancas == null) {
+      final banco = SessaoDoApp.de(context).banco;
+      _mudancas = banco
+          .tableUpdates(TableUpdateQuery.onTable(banco.perfisDeCrianca))
+          .listen((_) {
+            _releitura?.cancel();
+            _releitura = Timer(const Duration(milliseconds: 400), () {
+              if (mounted) unawaited(_carregar());
+            });
+          });
+    }
   }
+
+  @override
+  void dispose() {
+    unawaited(_mudancas?.cancel());
+    _releitura?.cancel();
+    super.dispose();
+  }
+
+  /// Uma rodada do Google Drive, para cima e para baixo, sem esperar por
+  /// ela: ao entrar num perfil a criança já vê o que o pai liberou, e ao
+  /// sair o que ela mudou (o tema) vai para os outros aparelhos. A home se
+  /// relê sozinha quando a rodada traz alguma coisa.
+  static void _sincronizar() => unawaited(ControleDoDrive.doApp?.sincronizar());
 
   Future<void> _carregar() async {
     final sessao = SessaoDoApp.de(context);
@@ -76,11 +117,27 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
       return;
     }
 
+    _sincronizar();
+
+    // O fundo que a criança escolheu, lido antes de abrir: a home já nasce
+    // com ele, sem o cenário de sempre piscar na frente.
+    const fotos = FotosDaGaleria();
+    final fundo = await Fundo.doPerfil(sessao.banco, perfil.id, fotos);
+    if (!mounted) return;
+
     final voltouBloqueado = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => HomeCrianca(banco: sessao.banco, perfil: perfil),
+        settings: const RouteSettings(name: HomeCrianca.nomeDaRota),
+        builder: (_) => HomeCrianca(
+          banco: sessao.banco,
+          perfil: perfil,
+          apps: AppsDoAparelho(sessao.banco),
+          fotos: fotos,
+          fundo: fundo,
+        ),
       ),
     );
+    _sincronizar();
     if (!mounted) return;
 
     // A home devolve `true` quando o tempo acabou dentro do vídeo. Mostrar
@@ -101,7 +158,7 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
     final liberou = await confirmarComPin(
       context,
       sessao.banco,
-      titulo: 'PIN para liberar mais tempo',
+      titulo: context.textos.seletorPinMaisTempo,
     );
     if (!liberou || !mounted) return;
 
@@ -137,6 +194,7 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
   @override
   Widget build(BuildContext context) {
     return ShellPaisagem(
+      cenario: Cenario.seletor,
       corpo: (context) => _carregando
           ? const Center(child: CircularProgressIndicator())
           : _conteudo(context),
@@ -158,19 +216,21 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MascoteAnimado(tamanho: escala.t(88)),
-            SizedBox(height: escala.espaco * 0.75),
-            Text(
+            LogoAdesivo(altura: escala.t(76)),
+            SizedBox(height: escala.espaco * 1.1),
+            TextoAdesivo(
               _perfis.isEmpty
-                  ? 'Nenhum perfil cadastrado ainda'
-                  : 'Quem vai assistir hoje?',
+                  ? context.textos.seletorNenhumPerfil
+                  : context.textos.seletorQuemVaiAssistir,
+              textAlign: TextAlign.center,
+              contorno: escala.t(5),
               style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: escala.t(24),
-                color: CoresCrianca.ink,
+                fontWeight: FontWeight.w900,
+                fontSize: escala.t(30),
+                color: CoresCrianca.violeta,
               ),
             ),
-            SizedBox(height: escala.espaco * 1.5),
+            SizedBox(height: escala.espaco * 1.3),
             Wrap(
               spacing: escala.espaco * 1.75,
               runSpacing: escala.espaco,
@@ -194,18 +254,28 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
                 // tranca é o PIN; o gesto nunca foi segurança, era só
                 // ofuscação, e cobrava o preço de esconder a porta do
                 // próprio pai.
-                _AvatarDosPais(
-                  autofocus: _perfis.isEmpty,
-                  aoEscolher: _abrirAreaDePais,
+                //
+                // Segurar o cadeado por um segundo é a "Trava rápida" (vem
+                // ligada): trava o app na tela, ou pede o PIN para
+                // destravar. Desligada, segurar e soltar só abre a porta.
+                ValueListenableBuilder<bool>(
+                  valueListenable: AtalhoDaTrava.ligado,
+                  builder: (context, atalho, _) => _AvatarDosPais(
+                    autofocus: _perfis.isEmpty,
+                    aoEscolher: _abrirAreaDePais,
+                    aoSegurar: atalho ? AtalhoDaTrava.acionar : null,
+                  ),
                 ),
               ],
             ),
             if (!_temPin) ...[
               SizedBox(height: escala.espaco * 1.2),
-              Text(
-                'Responsável: use 🔒 Pais para adicionar vídeos e criar '
-                'os perfis. Você vai criar um PIN na primeira vez.',
+              TextoAdesivo(
+                context.textos.seletorResponsavel(
+                  context.textos.seletorBotaoPais,
+                ),
                 textAlign: TextAlign.center,
+                contorno: 3,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: escala.t(13),
@@ -227,6 +297,7 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
   Widget _painelDeBloqueio(BuildContext context, PerfilDeCrianca perfil) {
     final escala = Escala.de(context);
     final motivo = _situacao?.motivo;
+    final t = context.textos;
 
     return Center(
       child: SingleChildScrollView(
@@ -237,13 +308,14 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MascoteAnimado(tamanho: escala.t(88)),
+            // A cabaninha, quieta: acabou por hoje.
+            Cabaninha(altura: escala.t(72)),
             SizedBox(height: escala.espaco),
             Text(
               switch (motivo) {
-                MotivoDoBloqueio.foraDoDia => 'Hoje não é dia de assistir',
-                MotivoDoBloqueio.foraDaJanela => 'Agora não é hora de assistir',
-                _ => 'Acabou o tempo de hoje',
+                MotivoDoBloqueio.foraDoDia => t.bloqueioForaDoDia,
+                MotivoDoBloqueio.foraDaJanela => t.bloqueioForaDaJanela,
+                _ => t.bloqueioAcabouOTempo,
               },
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -255,11 +327,11 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
             SizedBox(height: escala.espaco * 0.5),
             Text(
               switch (motivo) {
-                MotivoDoBloqueio.foraDoDia =>
-                  '${perfil.nome} pode voltar no dia combinado.',
-                MotivoDoBloqueio.foraDaJanela =>
-                  '${perfil.nome} pode voltar no horário combinado.',
-                _ => '${perfil.nome} já assistiu tudo o que dava hoje.',
+                MotivoDoBloqueio.foraDoDia => t.bloqueioVoltaNoDia(perfil.nome),
+                MotivoDoBloqueio.foraDaJanela => t.bloqueioVoltaNoHorario(
+                  perfil.nome,
+                ),
+                _ => t.bloqueioJaAssistiuTudo(perfil.nome),
               },
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -275,8 +347,9 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
               alignment: WrapAlignment.center,
               children: [
                 BotaoFocavel(
-                  rotulo: 'Voltar',
-                  icone: '⬅️',
+                  rotulo: t.comumVoltar,
+                  icone: Icone.voltar,
+                  crianca: true,
                   cor: Colors.white,
                   debugRotulo: 'voltar-do-bloqueio',
                   autofocus: true,
@@ -291,8 +364,8 @@ class _SeletorDePerfilState extends State<SeletorDePerfil> {
                 // própria criança aperta.
                 if (_temPin && (_situacao?.extraResolve ?? false))
                   BotaoFocavel(
-                    rotulo: 'Mais tempo',
-                    icone: '⏱️',
+                    rotulo: t.bloqueioMaisTempo,
+                    icone: Icone.despertador,
                     debugRotulo: 'mais-tempo',
                     aoAtivar: () => _liberarMaisTempo(perfil),
                   ),
@@ -316,140 +389,198 @@ class _Avatar extends StatelessWidget {
   final VoidCallback aoEscolher;
   final bool autofocus;
 
-  Color get _cor {
-    final hex = perfil.corTema;
-    if (hex == null) return CoresCrianca.mintDeep;
-    final limpo = hex.replaceFirst('#', '');
-    final valor = int.tryParse(limpo, radix: 16);
-    if (valor == null) return CoresCrianca.mintDeep;
-    return Color(limpo.length == 6 ? 0xFF000000 | valor : valor);
-  }
-
   @override
   Widget build(BuildContext context) {
     final escala = Escala.de(context);
-    final diametro = escala.t(104);
+    final cor = corDoPerfil(perfil.corTema);
+    final letra = CoresCrianca.letraSobre(cor);
 
-    return ItemFocavel(
+    return BolhaDePerfil(
       debugRotulo: 'avatar-${perfil.nome}',
       autofocus: autofocus,
       aoAtivar: aoEscolher,
-      construir: (context, focado, pressionado) {
-        return AnimatedScale(
-          duration: const Duration(milliseconds: 150),
-          scale: focado ? 1.08 : 1.0,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                width: diametro,
-                height: diametro,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _cor,
-                  // O anel de foco precisa ser inequívoco a três metros de
-                  // distância — na TV é a única indicação de onde se está.
-                  border: Border.all(
-                    color: focado ? CoresCrianca.pinkDeep : Colors.white,
-                    width: focado ? 5 : 4,
-                  ),
-                  boxShadow: CoresCrianca.sombra(
-                    y: focado ? 10 : 5,
-                    opacidade: focado ? 0.28 : 0.08,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  perfil.nome.isEmpty ? '?' : perfil.nome[0].toUpperCase(),
-                  style: TextStyle(
-                    fontSize: escala.t(32),
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              SizedBox(height: escala.espaco * 0.5),
-              Text(
-                perfil.nome,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: escala.t(14),
-                  color: CoresCrianca.ink,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+      cor: cor,
+      aro: Colors.white,
+      larguraDoAro: 6,
+      labio: CoresCrianca.fechado(cor),
+      rotulo: perfil.nome,
+      corDoRotulo: CoresCrianca.violeta,
+      corDaPilula: cor,
+      enfeite: true,
+      centro: Text(
+        perfil.nome.isEmpty ? '?' : perfil.nome[0].toUpperCase(),
+        style: TextStyle(
+          fontSize: escala.t(50),
+          fontWeight: FontWeight.w900,
+          color: letra,
+          shadows: [
+            Shadow(
+              color: CoresCrianca.fechado(cor).withValues(alpha: 0.6),
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 /// A entrada da área de pais, ao lado dos perfis das crianças.
 ///
-/// Visualmente irmã do [_Avatar] — mesma silhueta, mesmo anel de foco — mas
-/// deliberadamente diferente em cor e ícone: a criança precisa saber que
-/// aquilo não é dela, e o adulto precisa achar de primeira, do outro lado da
-/// sala, com um controle na mão.
+/// Mesma bala dos perfis, mas creme, com aro violeta grosso e o cadeado: a
+/// criança vê que aquilo não é dela, e o adulto acha de primeira, do outro
+/// lado da sala, com o controle na mão.
 ///
 /// Ser visível não a torna aberta: quem tranca é o PIN, atrás daqui.
-class _AvatarDosPais extends StatelessWidget {
-  const _AvatarDosPais({required this.aoEscolher, required this.autofocus});
+class _AvatarDosPais extends StatefulWidget {
+  const _AvatarDosPais({
+    required this.aoEscolher,
+    required this.autofocus,
+    this.aoSegurar,
+  });
 
   final VoidCallback aoEscolher;
+
+  /// A "Trava rápida". Nula, segurar e soltar vale como tocar.
+  final VoidCallback? aoSegurar;
   final bool autofocus;
+
+  @override
+  State<_AvatarDosPais> createState() => _AvatarDosPaisState();
+}
+
+/// Segurar o cadeado enche um anel em volta dele durante
+/// [AtalhoDaTrava.tempoDeSegurar]; cheio, a trava acontece. Soltar antes
+/// desfaz o anel e não faz nada — nem abre a porta, que é do toque rápido.
+///
+/// O anel só existe onde a trava existe: no Android com fixação de tela. Na
+/// TV e no iOS a pergunta "dá para fixar?" volta que não, e segurar é tocar.
+class _AvatarDosPaisState extends State<_AvatarDosPais>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anel = AnimationController(
+    vsync: this,
+    duration: AtalhoDaTrava.tempoDeSegurar,
+  )..addStatusListener(_mudouOAnel);
+
+  /// `null` até o Android responder se a trava existe neste aparelho.
+  bool? _travaExiste;
+  Offset? _ondeDesceu;
+
+  @override
+  void initState() {
+    super.initState();
+    // Sem esperar: num widget test sem o canal a resposta nunca chega, e aí
+    // o cadeado só abre a porta, como sempre.
+    unawaited(_perguntarATrava());
+  }
+
+  Future<void> _perguntarATrava() async {
+    final existe = await TravaNoApp.situacao() != SituacaoDaTrava.indisponivel;
+    if (mounted) setState(() => _travaExiste = existe);
+  }
+
+  @override
+  void dispose() {
+    _anel.dispose();
+    super.dispose();
+  }
+
+  bool get _seguraTrava => widget.aoSegurar != null && _travaExiste == true;
+
+  void _mudouOAnel(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _ondeDesceu = null;
+    widget.aoSegurar?.call();
+    // A cena do cadeado entra por cima: o anel some por baixo dela.
+    _anel.value = 0;
+  }
+
+  void _desceu(PointerDownEvent evento) {
+    if (!_seguraTrava) return;
+    _ondeDesceu = evento.position;
+    _anel.forward(from: 0);
+  }
+
+  void _moveu(PointerMoveEvent evento) {
+    final inicio = _ondeDesceu;
+    if (inicio == null) return;
+    // Arrastou: era rolagem, não um segurar.
+    if ((evento.position - inicio).distance > kTouchSlop) _soltou();
+  }
+
+  void _soltou([PointerEvent? _]) {
+    _ondeDesceu = null;
+    if (_anel.isAnimating || _anel.value > 0) {
+      _anel.animateBack(0, duration: const Duration(milliseconds: 180));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final escala = Escala.de(context);
-    final diametro = escala.t(104);
 
-    return ItemFocavel(
-      debugRotulo: 'avatar-pais',
-      autofocus: autofocus,
-      aoAtivar: aoEscolher,
-      construir: (context, focado, pressionado) {
-        return AnimatedScale(
-          duration: const Duration(milliseconds: 150),
-          scale: focado ? 1.08 : 1.0,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                width: diametro,
-                height: diametro,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: CoresCrianca.cream,
-                  border: Border.all(
-                    color: focado
-                        ? CoresCrianca.pinkDeep
-                        : CoresCrianca.inkSoft,
-                    width: focado ? 5 : 3,
-                  ),
-                  boxShadow: CoresCrianca.sombra(
-                    y: focado ? 10 : 5,
-                    opacidade: focado ? 0.28 : 0.08,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Text('🔒', style: TextStyle(fontSize: escala.t(38))),
+    return Listener(
+      onPointerDown: _desceu,
+      onPointerMove: _moveu,
+      onPointerUp: _soltou,
+      onPointerCancel: _soltou,
+      child: BolhaDePerfil(
+        debugRotulo: 'avatar-pais',
+        autofocus: widget.autofocus,
+        aoAtivar: widget.aoEscolher,
+        // Quem segura está esperando o anel: soltar no meio do caminho não
+        // pode virar um toque e abrir a porta. Sem trava, segurar é tocar.
+        aoSegurar: _seguraTrava ? () {} : null,
+        anelDeSegurar: _seguraTrava ? _anel : null,
+        cor: const Color(0xFFFFF1DC),
+        aro: CoresCrianca.violeta,
+        larguraDoAro: 11,
+        labio: CoresCrianca.violetaFundo,
+        rotulo: context.textos.seletorBotaoPais,
+        corDoRotulo: CoresCrianca.violeta,
+        corDaPilula: CoresCrianca.lavanda,
+        centro: _Cadeado(tamanho: escala.t(56)),
+      ),
+    );
+  }
+}
+
+/// O cadeado violeta com o buraco da chave em amarelo.
+class _Cadeado extends StatelessWidget {
+  const _Cadeado({required this.tamanho});
+
+  final double tamanho;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: tamanho,
+      height: tamanho,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // O buraco do glifo deixa ver este ponto amarelo.
+          Positioned(
+            top: tamanho * 0.55,
+            child: Container(
+              width: tamanho * 0.2,
+              height: tamanho * 0.2,
+              decoration: const BoxDecoration(
+                color: CoresCrianca.amarelo,
+                shape: BoxShape.circle,
               ),
-              SizedBox(height: escala.espaco * 0.5),
-              Text(
-                'Pais',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: escala.t(14),
-                  color: CoresCrianca.inkSoft,
-                ),
-              ),
-            ],
+            ),
           ),
-        );
-      },
+          ShaderMask(
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF7563E6), CoresCrianca.violeta],
+            ).createShader(r),
+            child: Icon(Icons.lock_rounded, size: tamanho, color: Colors.white),
+          ),
+        ],
+      ),
     );
   }
 }

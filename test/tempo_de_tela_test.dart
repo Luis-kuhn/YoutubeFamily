@@ -264,6 +264,40 @@ void main() {
       expect(s.motivo, MotivoDoBloqueio.limiteDoDia);
     });
 
+    test('o tempo nos jogos soma ao dos vídeos no mesmo limite', () async {
+      await banco.definirRegraDeTempo(perfilId: 'p1', minutosPorDia: 2);
+      final evento = await banco.iniciarEvento(
+        perfilId: 'p1',
+        videoId: 'v1',
+        agora: agora,
+      );
+      await banco.acumularNoEvento(
+        eventoId: evento,
+        segundos: 60,
+        posicaoSeg: 60,
+      );
+      final uso = await banco.iniciarUsoDeApp(
+        perfilId: 'p1',
+        pacote: 'com.exemplo.blocos',
+        agora: agora,
+      );
+      await banco.acumularNoUsoDeApp(usoId: uso, segundos: 45);
+
+      final antes = await banco.situacaoDeTempo('p1', agora: agora);
+      expect(antes.restante, const Duration(seconds: 15));
+
+      await banco.acumularNoUsoDeApp(usoId: uso, segundos: 15);
+      final depois = await banco.situacaoDeTempo('p1', agora: agora);
+      expect(depois.motivo, MotivoDoBloqueio.limiteDoDia);
+
+      // O jogo de ontem e o da irmã não contam.
+      final antigo = await banco.iniciarUsoDeApp(perfilId: 'p1', agora: ontem);
+      await banco.acumularNoUsoDeApp(usoId: antigo, segundos: 600);
+      final daBia = await banco.iniciarUsoDeApp(perfilId: 'p2', agora: agora);
+      await banco.acumularNoUsoDeApp(usoId: daBia, segundos: 600);
+      expect(await banco.segundosEmAppsHoje('p1', agora: agora), 60);
+    });
+
     test('o extra devolve a criança ao vídeo', () async {
       await banco.definirRegraDeTempo(perfilId: 'p1', minutosPorDia: 1);
       final id = await banco.iniciarEvento(

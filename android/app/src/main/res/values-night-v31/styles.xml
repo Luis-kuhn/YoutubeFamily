@@ -4,18 +4,18 @@
          partir dele o sistema desenha a própria tela de abertura, com o
          ícone do app centralizado, e o degradê de `launch_background.xml`
          nunca aparece. Medido no emulador API 36 — quase dois segundos de
-         um bege que ninguém escolheu, entre o toque no ícone e o vídeo.
+         um bege que ninguém escolheu, entre o toque no ícone e a abertura.
 
          `windowSplashScreenBackground` é a única cor que o sistema aceita
-         aqui, então é uma chapada e não o degradê: o azul do céu do
-         primeiro quadro de assets/video/loading.mp4, para a tela do sistema
-         desaguar no vídeo em vez de brigar com ele.
+         aqui, então é uma chapada e não o degradê: o azul do céu da abertura
+         (lib/ui/abertura.dart), com o ícone do coelho no meio, para a tela
+         do sistema desaguar na abertura em vez de brigar com ela.
 
          O `launch_background.xml` continua valendo — é ele que roda na Fire
          Stick, que é Android 9. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
-        <item name="android:windowSplashScreenBackground">#8A9FD4</item>
+        <item name="android:windowSplashScreenBackground">#8FD8E3</item>
     </style>
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>

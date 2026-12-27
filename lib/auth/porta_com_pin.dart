@@ -7,6 +7,7 @@ import '../telas/definir_pin.dart';
 import '../telas/redefinir_pin.dart';
 import '../telas/teclado_de_pin.dart';
 import '../telas/tutorial_dos_pais.dart';
+import '../tempo/fora_do_burrow.dart';
 import 'pin.dart';
 import 'tentativas_da_porta.dart';
 
@@ -39,7 +40,6 @@ Future<void> abrirAreaDePaisComPin(
   final abriu = await navigator.push<bool>(
     MaterialPageRoute(
       builder: (_) => TecladoDePin(
-        titulo: 'Digite o PIN',
         tentativas: TentativasDaPorta(banco, PortaDoPin.pin),
         aoConferir: (pin) async {
           final ok = await Pin.conferir(
@@ -59,8 +59,9 @@ Future<void> abrirAreaDePaisComPin(
       ),
     ),
   );
-  if (abriu == true && context.mounted)
+  if (abriu == true && context.mounted) {
     await _entrar(context, banco, familiaId);
+  }
 }
 
 /// Confere o PIN sem entrar na área de pais — §5 e §9.
@@ -83,7 +84,7 @@ Future<void> abrirAreaDePaisComPin(
 Future<bool> confirmarComPin(
   BuildContext context,
   Banco banco, {
-  String titulo = 'Digite o PIN',
+  String? titulo,
 }) async {
   final config = await banco.configuracaoDoPin();
   if (!context.mounted || config == null) return false;
@@ -111,10 +112,22 @@ Future<bool> confirmarComPin(
   return passou == true;
 }
 
-Future<void> _entrar(BuildContext context, Banco banco, String familiaId) {
-  return Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => AreaDePais(banco: banco, familiaId: familiaId),
-    ),
-  );
+/// Com a área dos pais aberta, o tempo fora do Burrow não conta, e o Burrow
+/// não se abre por cima do que o pai abrir dali (`ForaDoBurrow`): a Play
+/// Store, os ajustes do Android, a escolha de conta do Google.
+Future<void> _entrar(
+  BuildContext context,
+  Banco banco,
+  String familiaId,
+) async {
+  ForaDoBurrow.doApp?.adultoEntrou();
+  try {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AreaDePais(banco: banco, familiaId: familiaId),
+      ),
+    );
+  } finally {
+    ForaDoBurrow.doApp?.adultoSaiu();
+  }
 }

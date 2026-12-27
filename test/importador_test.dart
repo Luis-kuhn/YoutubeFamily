@@ -73,14 +73,38 @@ void main() {
       expect(v.aptidao, Aptidao.naoVerificado);
     });
 
-    test('autoAprovar entra como APROVADO — mas ainda invisível', () async {
+    test('canal de confiança entra PENDENTE e marcado, não APROVADO', () async {
+      // Entrar APROVADO com a aptidão não verificada era a armadilha de
+      // `filas_do_pai_test`: invisível para a criança e fora de todas as
+      // filas do pai. Quem promove é o pré-voo, como em qualquer vídeo.
+      await banco
+          .into(banco.fontes)
+          .insert(
+            FontesCompanion.insert(
+              id: 'canal',
+              familiaId: 'f1',
+              tipo: TipoDeFonte.canal,
+              youtubeId: 'UCxxxxxxxxxxxxxxxxxxxxxx',
+              urlOriginal: 'x',
+              autoAprovar: const Value(true),
+              criadoEm: DateTime.utc(2026),
+            ),
+          );
       final i = comRespostas({bom: http.Response(json200('Coelho'), 200)});
-      await i.importar(bom, familiaId: 'f1', autoAprovar: true);
+      await i.importar(
+        bom,
+        familiaId: 'f1',
+        fonteId: 'canal',
+        autoAprovar: true,
+      );
 
       final fv = await banco.select(banco.videosDaFamilia).getSingle();
-      expect(fv.estado, EstadoDoVideo.aprovado);
+      expect(fv.estado, EstadoDoVideo.pendente);
+      expect(fv.liberadoSozinho, isTrue);
+      expect(fv.aprovadoEm, isNull);
+      expect((await banco.pendentes('f1')).map((i) => i.permissao.id), [fv.id]);
+      expect(await banco.paraRevisar('f1'), isEmpty);
 
-      // Aprovado não basta: a aptidão ainda não foi provada.
       await banco
           .into(banco.perfisDeCrianca)
           .insert(
@@ -92,12 +116,28 @@ void main() {
           );
       expect(await banco.idsVisiveis('p1'), isEmpty);
     });
+
+    test('sem fonte não há em quem confiar: autoAprovar é ignorado', () async {
+      final i = comRespostas({bom: http.Response(json200('Coelho'), 200)});
+      await i.importar(bom, familiaId: 'f1', autoAprovar: true);
+
+      final fv = await banco.select(banco.videosDaFamilia).getSingle();
+      expect(fv.estado, EstadoDoVideo.pendente);
+      expect(fv.liberadoSozinho, isFalse);
+    });
   });
 
   group('recolar o mesmo link não pode desfazer decisão', () {
     test('vídeo já aprovado não volta para pendentes', () async {
       final i = comRespostas({bom: http.Response(json200('Coelho'), 200)});
-      await i.importar(bom, familiaId: 'f1', autoAprovar: true);
+      await i.importar(bom, familiaId: 'f1');
+      await banco
+          .update(banco.videosDaFamilia)
+          .write(
+            const VideosDaFamiliaCompanion(
+              estado: Value(EstadoDoVideo.aprovado),
+            ),
+          );
       await i.importar(bom, familiaId: 'f1');
 
       final fv = await banco.select(banco.videosDaFamilia).getSingle();

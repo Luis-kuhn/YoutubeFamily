@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../auth/tentativas_da_porta.dart';
 import '../dados/banco.dart';
 import '../dados/enums.dart';
+import '../l10n/idioma.dart';
 import 'definir_pin.dart';
 import 'teclado_de_pin.dart';
 
@@ -37,10 +38,10 @@ class RedefinirPin {
 
     final acertou = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => TecladoDePin(
-          titulo: 'Só pra confirmar: quanto é $a + $b?',
+        builder: (rota) => TecladoDePin(
+          titulo: rota.textos.pinQuantoE(a, b),
           tamanho: 2,
-          mensagemDeErro: 'Não foi essa — tenta de novo.',
+          mensagemDeErro: rota.textos.pinNaoFoiEssa,
           // Contado no banco como o PIN, e pelo mesmo motivo — mais ainda
           // aqui: a resposta tem só 2 dígitos (69 somas possíveis) e quem
           // acerta define um PIN novo. Com o contador preso à tela, reabrir

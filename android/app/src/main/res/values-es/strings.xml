@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guardar_no_app">Guardar en Burrow</string>
+    <string name="recebido_sem_link">No encontré un enlace de YouTube en ese texto.</string>
+    <string name="recebido_guardado">Guardado en Burrow 📥 Apruébalo en el área de padres.</string>
+    <plurals name="recebidos_guardados">
+        <item quantity="one">%d enlace guardado en Burrow 📥</item>
+        <item quantity="many">%d enlaces guardados en Burrow 📥</item>
+        <item quantity="other">%d enlaces guardados en Burrow 📥</item>
+    </plurals>
+    <string name="recebido_ja_estava">Ese enlace ya estaba guardado en Burrow 📥</string>
+    <string name="recebidos_cheia">La caja de recibidos está llena. Abre el área de padres para aprobarlos.</string>
+</resources>

@@ -12,6 +12,7 @@
 library;
 
 import '../dados/enums.dart';
+import '../l10n/idioma.dart';
 import 'formato.dart';
 
 class ResumoDaTroca {
@@ -83,51 +84,43 @@ ResumoDaTroca resumir(List<Registro> registros) {
         fontes++;
       case RegistroDeVideoDaFonte():
       case RegistroDeAcessoDoPerfil():
+      case RegistroDeFundo():
         break;
     }
   }
 
   final frases = <String>[];
+  final t = Idioma.textos;
 
   if (perfis.isNotEmpty) {
     frases.add(
-      '${_plural(perfis.length, 'perfil', 'perfis')}: '
+      '${t.resumoPerfis(perfis.length)}: '
       '${perfis.map((p) => '${p.nome} — ${_regra(regras[p.id])}').join('; ')}',
     );
   }
 
   if (colecoes.isNotEmpty) {
     frases.add(
-      '${_plural(colecoes.length, 'categoria', 'categorias')}: '
+      '${t.resumoCategorias(colecoes.length)}: '
       '${colecoes.map((c) => '${c.nome} (${itensPorColecao[c.id] ?? 0})').join(', ')}',
     );
   }
 
   if (videos > 0) {
     final estados = [
-      if (aprovados > 0) '$aprovados aprovados',
-      if (bloqueados > 0) '$bloqueados bloqueados',
-      if (pendentes > 0) '$pendentes esperando revisão',
+      if (aprovados > 0) t.resumoAprovados(aprovados),
+      if (bloqueados > 0) t.resumoBloqueados(bloqueados),
+      if (pendentes > 0) t.resumoEsperandoRevisao(pendentes),
     ];
     frases.add(
-      '${_plural(videos, 'vídeo', 'vídeos')}'
+      '${t.tempoVideos(videos)}'
       '${estados.isEmpty ? '' : ': ${estados.join(', ')}'}',
     );
   }
 
-  if (fontes > 0) {
-    frases.add(
-      '${_plural(fontes, 'canal ou playlist', 'canais e playlists')} '
-      'cadastrados',
-    );
-  }
+  if (fontes > 0) frases.add(t.resumoFontes(fontes));
 
-  if (remocoes > 0) {
-    frases.add(
-      '${_plural(remocoes, 'remoção', 'remoções')} — coisas retiradas no '
-      'outro aparelho, que vão sumir também aqui',
-    );
-  }
+  if (remocoes > 0) frases.add(t.resumoRemocoes(remocoes));
 
   return ResumoDaTroca(
     frases: frases,
@@ -142,21 +135,19 @@ ResumoDaTroca resumir(List<Registro> registros) {
   );
 }
 
-String _plural(int n, String um, String muitos) =>
-    n == 1 ? '1 $um' : '$n $muitos';
-
 String _regra(RegistroDeRegraDeTempo? r) {
-  if (r == null) return 'sem limite de tempo';
+  final t = Idioma.textos;
+  if (r == null) return t.resumoSemLimite;
 
   final partes = <String>[];
-  if (r.minutosPorDia != null) partes.add('${r.minutosPorDia} min/dia');
+  if (r.minutosPorDia != null) {
+    partes.add(t.resumoMinutosPorDia(r.minutosPorDia!));
+  }
   if (r.horaInicio != null && r.horaFim != null) {
-    partes.add('das ${r.horaInicio}h às ${r.horaFim}h');
+    partes.add(t.resumoDasAs(r.horaInicio!, r.horaFim!));
   }
   if (r.diasSemana.length < 7) {
-    partes.add(r.diasSemana.map((d) => _dias[d]).join(', '));
+    partes.add(r.diasSemana.map(t.siglaDoDia).join(', '));
   }
-  return partes.isEmpty ? 'sem limite de tempo' : partes.join(', ');
+  return partes.isEmpty ? t.resumoSemLimite : partes.join(', ');
 }
-
-const _dias = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];

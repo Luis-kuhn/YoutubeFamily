@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../dados/enums.dart';
+import '../l10n/idioma.dart';
 import 'preflight.dart';
 
 /// Teto de espera para o vídeo COMEÇAR a tocar, na tela da criança.
@@ -54,9 +55,7 @@ class VigiaDeCarregamento {
       aoEsgotar(
         ResultadoPreVoo(
           aptidao: Aptidao.naoVerificado,
-          motivo:
-              'Não começou a tocar em ${teto.inSeconds}s. Costuma ser '
-              'restrição de idade ou rede lenta.',
+          motivo: Idioma.textos.preVooNaoComecou(teto.inSeconds),
           esgotouTempo: true,
         ),
       );

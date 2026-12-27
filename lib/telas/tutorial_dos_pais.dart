@@ -1,13 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../kid/cores.dart';
-import '../kid/mascote.dart';
+import '../l10n/idioma.dart';
 import '../ui/escala.dart';
 import '../ui/item_focavel.dart';
+import '../ui/marca.dart';
+import '../ui/modo_tv.dart';
 import '../ui/shell_paisagem.dart';
+import '../ui/icones.dart';
 
-/// Explica ao pai como voltar à área de pais — mostrado uma única vez,
-/// logo depois de criar o PIN pela primeira vez.
+/// Explica ao pai como voltar à área de pais — mostrado sozinho logo depois
+/// de criar o PIN pela primeira vez, e de novo quando ele pede, na aba
+/// "Ajustes".
 ///
 /// Antes esta tela ensinava um gesto secreto (três toques no coelho). O
 /// gesto foi aposentado: num controle remoto ninguém o descobria, e o
@@ -15,23 +20,31 @@ import '../ui/shell_paisagem.dart';
 /// visível e o que a tranca é o PIN — então o que resta explicar é só onde
 /// ela fica e o que fazer lá dentro.
 class TutorialDosPais extends StatelessWidget {
-  const TutorialDosPais({super.key});
+  const TutorialDosPais({super.key, this.primeiraVez = true});
 
-  static Future<void> mostrar(BuildContext context) {
-    return Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const TutorialDosPais()));
+  /// Logo depois de criar o PIN o título comemora; aberto da aba, não
+  /// há PIN nenhum recém-criado para comemorar.
+  final bool primeiraVez;
+
+  static Future<void> mostrar(BuildContext context, {bool primeiraVez = true}) {
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TutorialDosPais(primeiraVez: primeiraVez),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return ShellPaisagem(
-      mostrarNuvens: false,
+      mostrarManchas: false,
       corpo: (context) => _conteudo(context),
     );
   }
 
   Widget _conteudo(BuildContext context) {
     final escala = Escala.de(context);
+    final t = context.textos;
 
     return Center(
       child: SingleChildScrollView(
@@ -40,10 +53,10 @@ class TutorialDosPais extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              MascoteAnimado(tamanho: escala.t(72)),
+              LogoBurrow(altura: escala.t(52)),
               SizedBox(height: escala.espaco),
               Text(
-                'PIN criado!',
+                primeiraVez ? t.tutorialPinCriado : t.senhaComoFunciona,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: escala.t(24),
@@ -52,7 +65,7 @@ class TutorialDosPais extends StatelessWidget {
               ),
               SizedBox(height: escala.espaco * 0.5),
               Text(
-                'É com ele que você volta aqui. Sem o PIN, ninguém entra.',
+                primeiraVez ? t.tutorialPinCriadoTexto : t.tutorialAreaTrancada,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
@@ -63,31 +76,48 @@ class TutorialDosPais extends StatelessWidget {
               SizedBox(height: escala.espaco * 1.5),
               _passo(
                 escala,
-                emoji: '🔒',
-                titulo: 'Procure "Pais" na tela de escolher perfil',
-                descricao:
-                    'Fica ao lado dos perfis das crianças. Na TV, navegue '
-                    'até ele com as setas e aperte OK.',
+                emoji: Icone.cadeado,
+                titulo: t.tutorialProcurePais(t.seletorBotaoPais),
+                descricao: t.tutorialProcurePaisTexto,
               ),
               SizedBox(height: escala.espaco),
               _passo(
                 escala,
-                emoji: '🔢',
-                titulo: 'Digite o PIN que você acabou de criar',
-                descricao:
-                    'A porta é visível de propósito, para você achá-la de '
-                    'longe. Quem tranca é o PIN.',
+                emoji: Icone.pin,
+                titulo: primeiraVez
+                    ? t.tutorialDigiteOPinCriado
+                    : t.tutorialDigiteOPin,
+                descricao: t.tutorialPortaVisivel,
               ),
               SizedBox(height: escala.espaco),
               _passo(
                 escala,
-                emoji: '🔗',
-                titulo: 'Lá dentro, cole os links dos vídeos',
-                descricao:
-                    'Pode colar vários de uma vez, separados por ponto-e-'
-                    'vírgula ( ; ) ou um por linha. O app confere sozinho se '
-                    'cada vídeo toca e libera para as crianças.',
+                emoji: Icone.link,
+                titulo: t.tutorialColeOsLinks,
+                descricao: t.tutorialColeOsLinksTexto,
               ),
+              // A TV não tem "Compartilhar": o app do YouTube de lá não
+              // manda link para lugar nenhum.
+              if (!ModoTv.ativo.value) ...[
+                SizedBox(height: escala.espaco),
+                _passo(
+                  escala,
+                  emoji: Icone.receber,
+                  titulo: t.tutorialCompartilhe,
+                  descricao: t.tutorialCompartilheTexto(Marca.nome),
+                ),
+              ],
+              // Tela inicial, trava e volume só existem no Android.
+              if (!ModoTv.ativo.value &&
+                  defaultTargetPlatform == TargetPlatform.android) ...[
+                SizedBox(height: escala.espaco),
+                _passo(
+                  escala,
+                  emoji: Icone.protecao,
+                  titulo: t.tutorialAProvaDeCrianca,
+                  descricao: t.tutorialAProvaDeCriancaTexto(Marca.nome),
+                ),
+              ],
               SizedBox(height: escala.espaco * 1.5),
               ItemFocavel(
                 autofocus: true,
@@ -108,7 +138,7 @@ class TutorialDosPais extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      'Entendi',
+                      t.tutorialEntendi,
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
@@ -127,23 +157,14 @@ class TutorialDosPais extends StatelessWidget {
 
   Widget _passo(
     Escala escala, {
-    required String emoji,
+    required Icone emoji,
     required String titulo,
     required String descricao,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: escala.t(44),
-          height: escala.t(44),
-          decoration: const BoxDecoration(
-            color: CoresCrianca.sky,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Text(emoji, style: TextStyle(fontSize: escala.t(20))),
-        ),
+        FichaDeIcone(emoji, tamanho: escala.t(46)),
         SizedBox(width: escala.espaco * 0.75),
         Expanded(
           child: Column(

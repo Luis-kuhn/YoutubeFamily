@@ -65,7 +65,11 @@ void main() {
     await banco.close();
   });
 
-  Future<void> montar(WidgetTester tester) async {
+  /// Quase tudo aqui é da aba Vídeos; a área em si abre em Controle.
+  Future<void> montar(
+    WidgetTester tester, {
+    AbaDosPais? aba = AbaDosPais.videos,
+  }) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -76,6 +80,7 @@ void main() {
           banco: banco,
           familiaId: 'f1',
           superficieDoPreVoo: const SizedBox.shrink(),
+          abaInicial: aba ?? AbaDosPais.controle,
         ),
       ),
     );
@@ -102,6 +107,26 @@ void main() {
       if (onde != null) vistos.add(onde);
     }
     return vistos;
+  }
+
+  /// Abre uma das listas da aba Vídeos (Para aprovar, Liberados, Canais,
+  /// Playlists) pelo controle: desce até a fileira delas, anda até a
+  /// pedida e dá OK.
+  Future<void> abrirLista(WidgetTester tester, String rotulo) async {
+    const listas = {
+      'aba-Para aprovar',
+      'aba-Liberados',
+      'aba-Canais',
+      'aba-Playlists',
+    };
+    for (var i = 0; i < 20 && !listas.contains(focado()); i++) {
+      await tecla(tester, LogicalKeyboardKey.arrowDown);
+    }
+    for (var i = 0; i < 4 && focado() != 'aba-$rotulo'; i++) {
+      await tecla(tester, LogicalKeyboardKey.arrowRight);
+    }
+    expect(focado(), 'aba-$rotulo', reason: 'a lista $rotulo é alcançável');
+    await tecla(tester, LogicalKeyboardKey.select);
   }
 
   testWidgets('nenhuma seta cai dentro de um campo de texto', (tester) async {
@@ -192,10 +217,11 @@ void main() {
         );
     await montar(tester);
 
-    expect(find.text('🆕 Novos dos canais (1)'), findsOneWidget);
+    expect(find.text('Novos dos canais (1)'), findsOneWidget);
     // Nada disto é pré-voo: o vídeo do canal não pode ter entrado em
-    // "Ainda verificando", que liberaria sozinho.
-    expect(find.text('⏳ Ainda verificando (0)'), findsOneWidget);
+    // "Ainda verificando", que liberaria sozinho. A seção só aparece
+    // quando tem alguém dentro.
+    expect(find.textContaining('Ainda verificando'), findsNothing);
 
     final vistos = await varrer(
       tester,
@@ -208,30 +234,129 @@ void main() {
 
     expect(vistos, contains('liberar-novo'));
     expect(vistos, contains('bloquear-novo'));
-    expect(vistos, contains('parar-de-seguir-canal'));
-    // A seção dos canais é a última da lista e só é construída quando o
-    // foco rola até ela — por isso a conferência vem depois da varredura.
-    expect(
-      find.text('Galinha Pintadinha', skipOffstage: false),
-      findsOneWidget,
-    );
+    expect(vistos, contains('aprovar-todos'));
+
+    // Os canais moram na lista deles.
+    await tecla(tester, LogicalKeyboardKey.arrowUp);
+    for (var i = 0; i < 20 && focado() != 'voltar'; i++) {
+      await tecla(tester, LogicalKeyboardKey.arrowUp);
+    }
+    await abrirLista(tester, 'Canais');
+    expect(find.text('Galinha Pintadinha'), findsOneWidget);
+    final nosCanais = await varrer(tester, LogicalKeyboardKey.arrowDown);
+    nosCanais.addAll(await varrer(tester, LogicalKeyboardKey.arrowRight));
+    expect(nosCanais, contains('parar-de-seguir-canal'));
+    expect(nosCanais, contains('confianca-canal'));
   });
 
-  testWidgets('o controle alcança Adicionar e o menu lateral', (tester) async {
+  testWidgets(
+    '"Liberar sozinho" liga o canal de confiança e marca o liberado',
+    (tester) async {
+      await banco
+          .into(banco.fontes)
+          .insert(
+            FontesCompanion.insert(
+              id: 'canal',
+              familiaId: 'f1',
+              tipo: TipoDeFonte.canal,
+              youtubeId: 'UCxxxxxxxxxxxxxxxxxxxxxx',
+              urlOriginal: 'x',
+              titulo: const Value('Galinha Pintadinha'),
+              ultimoSyncEm: Value(DateTime.now()),
+              criadoEm: agora,
+            ),
+          );
+      await semearVideoLiberado('v1');
+      await (banco.update(banco.videosDaFamilia)
+            ..where((f) => f.id.equals('fv-v1')))
+          .write(const VideosDaFamiliaCompanion(liberadoSozinho: Value(true)));
+      await montar(tester);
+
+      // O pai precisa achar, em "Liberados", o que entrou sem ele olhar.
+      expect(find.text('Liberado sozinho'), findsOneWidget);
+
+      await tester.tap(find.text('Canais'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final botao = find.text('Liberar sozinho');
+      await tester.scrollUntilVisible(
+        botao,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Você revisa o que chegar'), findsOneWidget);
+      // A rolagem para assim que o botão aparece na borda; sem trazê-lo
+      // inteiro para dentro, o toque cai fora dele.
+      await tester.ensureVisible(botao);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(botao);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final fonte = await banco.select(banco.fontes).getSingle();
+      expect(fonte.autoAprovar, isTrue);
+      expect(find.text('Revisar antes'), findsOneWidget);
+      expect(find.text('Libera sozinho o que chegar'), findsOneWidget);
+    },
+  );
+
+  testWidgets('o controle alcança Adicionar, as abas e Sair', (tester) async {
     await montar(tester);
 
-    final vistos = await varrer(tester, LogicalKeyboardKey.arrowDown);
-    vistos.addAll(await varrer(tester, LogicalKeyboardKey.arrowLeft));
+    // A tela abre com o foco em "Sair", como as outras telas de pais.
+    expect(focado(), 'voltar');
+
+    // Desce até as abas, anda nelas de ponta a ponta e desce até a caixa
+    // de links, como um pai procurando com o controle.
+    final vistos = await varrer(
+      tester,
+      LogicalKeyboardKey.arrowDown,
+      passos: 1,
+    );
+    vistos.addAll(
+      await varrer(tester, LogicalKeyboardKey.arrowRight, passos: 5),
+    );
+    vistos.addAll(
+      await varrer(tester, LogicalKeyboardKey.arrowLeft, passos: 5),
+    );
+    vistos.addAll(await varrer(tester, LogicalKeyboardKey.arrowDown));
+    // E volta lá de baixo até o topo: Sair precisa ser alcançável de novo.
     vistos.addAll(await varrer(tester, LogicalKeyboardKey.arrowUp));
 
     expect(vistos, contains('adicionar'));
-    expect(
-      vistos.where((v) => v.startsWith('rail-')),
-      isNotEmpty,
-      reason:
-          'sem chegar no rail não há como sair da área de pais nem '
-          'abrir Categorias e Perfis',
-    );
+    expect(vistos, contains('voltar'), reason: 'sem Sair não há saída');
+    // Na TV não existe "Este aparelho": a TV não vira tela inicial.
+    for (final aba in AbaDosPais.values) {
+      if (aba == AbaDosPais.esteAparelho) continue;
+      expect(vistos, contains('aba-${aba.rotulo}'));
+    }
+    expect(vistos, isNot(contains('aba-${AbaDosPais.esteAparelho.rotulo}')));
+  });
+
+  testWidgets('OK numa aba troca o conteúdo, e passar por ela não', (
+    tester,
+  ) async {
+    await montar(tester);
+    await tecla(tester, LogicalKeyboardKey.arrowDown);
+    expect(focado(), startsWith('aba-'));
+
+    // Andar pelas abas não troca nada: o pai só está passando por elas.
+    while (focado() != 'aba-Ajustes') {
+      await tecla(tester, LogicalKeyboardKey.arrowRight);
+    }
+    expect(find.text('Adicionar vídeos'), findsOneWidget);
+
+    await tecla(tester, LogicalKeyboardKey.select);
+    expect(find.text('Senha dos pais (PIN)'), findsOneWidget);
+    expect(find.text('Adicionar vídeos'), findsNothing);
+    // O foco fica na aba: dá para seguir para a vizinha sem procurar.
+    expect(focado(), 'aba-Ajustes');
+
+    // E desce para dentro da aba nova: primeiro as bandeirinhas da língua,
+    // depois o PIN.
+    await tecla(tester, LogicalKeyboardKey.arrowDown);
+    expect(focado(), startsWith('lingua-'));
+    await tecla(tester, LogicalKeyboardKey.arrowDown);
+    expect(focado(), 'trocar-pin');
   });
 
   testWidgets('ativar "colar links" é o único caminho até o teclado', (

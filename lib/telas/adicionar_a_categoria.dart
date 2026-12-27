@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../dados/banco.dart';
 import '../kid/cores.dart';
+import '../l10n/idioma.dart';
 import '../ui/botao_focavel.dart';
 import '../ui/escala.dart';
 import '../ui/item_focavel.dart';
 import '../ui/shell_paisagem.dart';
+import '../ui/icones.dart';
 
 /// Encher uma categoria em lote.
 ///
@@ -93,7 +95,7 @@ class _TelaAdicionarACategoriaState extends State<TelaAdicionarACategoria> {
   @override
   Widget build(BuildContext context) {
     return ShellPaisagem(
-      mostrarNuvens: false,
+      mostrarManchas: false,
       corpo: (context) => _carregando
           ? const Center(child: CircularProgressIndicator())
           : _corpo(context),
@@ -104,6 +106,7 @@ class _TelaAdicionarACategoriaState extends State<TelaAdicionarACategoria> {
     final escala = Escala.de(context);
     final colecao = widget.colecao;
     final n = _marcados.length;
+    final t = context.textos;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,8 +116,8 @@ class _TelaAdicionarACategoriaState extends State<TelaAdicionarACategoria> {
         Row(
           children: [
             BotaoFocavel(
-              rotulo: 'Voltar',
-              icone: '⬅️',
+              rotulo: t.comumVoltar,
+              icone: Icone.voltar,
               cor: Colors.white,
               debugRotulo: 'voltar',
               autofocus: true,
@@ -126,8 +129,7 @@ class _TelaAdicionarACategoriaState extends State<TelaAdicionarACategoria> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Adicionar a ${colecao.icone ?? emojiColecaoPadrao} '
-                    '${colecao.nome}',
+                    t.adicionarA(colecao.nome),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -137,7 +139,7 @@ class _TelaAdicionarACategoriaState extends State<TelaAdicionarACategoria> {
                     ),
                   ),
                   Text(
-                    'Vídeos que ainda não estão em nenhuma categoria',
+                    t.adicionarSemCategoria,
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: escala.t(12),
@@ -149,16 +151,18 @@ class _TelaAdicionarACategoriaState extends State<TelaAdicionarACategoria> {
             ),
             if (_videos.isNotEmpty) ...[
               BotaoFocavel(
-                rotulo: _todosMarcados ? 'Desmarcar todos' : 'Marcar todos',
-                icone: _todosMarcados ? '⬜' : '☑️',
+                rotulo: _todosMarcados
+                    ? t.adicionarDesmarcarTodos
+                    : t.adicionarMarcarTodos,
+                icone: _todosMarcados ? Icone.caixa : Icone.caixaMarcada,
                 cor: Colors.white,
                 debugRotulo: 'marcar-todos',
                 aoAtivar: _alternarTodos,
               ),
               SizedBox(width: escala.espaco * 0.6),
               BotaoFocavel(
-                rotulo: n == 0 ? 'Adicionar' : 'Adicionar ($n)',
-                icone: '➕',
+                rotulo: n == 0 ? t.paisAdicionar : t.adicionarContagem(n),
+                icone: Icone.mais,
                 // Apagado enquanto nada está marcado: no controle remoto não
                 // há cursor que mostre "desabilitado", só a cor.
                 cor: n == 0 ? CoresCrianca.cream : CoresCrianca.mintDeep,
@@ -173,7 +177,7 @@ class _TelaAdicionarACategoriaState extends State<TelaAdicionarACategoria> {
           child: _videos.isEmpty
               ? Center(
                   child: Text(
-                    'Todos os vídeos aprovados já estão em alguma categoria.',
+                    t.adicionarTodosJaEstao,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
@@ -221,9 +225,10 @@ class _TelaAdicionarACategoriaState extends State<TelaAdicionarACategoria> {
           ),
           child: Row(
             children: [
-              Text(
-                marcado ? '✅' : '⬜',
-                style: TextStyle(fontSize: escala.t(22)),
+              IconeBurrow(
+                marcado ? Icone.caixaMarcada : Icone.caixa,
+                tamanho: escala.t(30),
+                cor: marcado ? CoresCrianca.mintDeep : CoresCrianca.inkSoft,
               ),
               SizedBox(width: escala.espaco * 0.6),
               ClipRRect(

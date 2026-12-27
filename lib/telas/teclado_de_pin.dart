@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../auth/tentativas_da_porta.dart';
 import '../kid/cores.dart';
+import '../l10n/idioma.dart';
 import '../ui/escala.dart';
 import '../ui/item_focavel.dart';
 import '../ui/shell_paisagem.dart';
@@ -19,9 +20,9 @@ class TecladoDePin extends StatefulWidget {
     this.aoDefinir,
     this.aoConferir,
     this.tentativas,
-    this.titulo = 'Digite o PIN',
+    this.titulo,
     this.tamanho = 4,
-    this.mensagemDeErro = 'PIN incorreto.',
+    this.mensagemDeErro,
     this.aoEsquecer,
   }) : assert(
          (aoDefinir == null) != (aoConferir == null),
@@ -51,13 +52,13 @@ class TecladoDePin extends StatefulWidget {
   /// daqui morria com a tela: fechar e reabrir o teclado zerava o atraso.
   final TentativasDaPorta? tentativas;
 
-  final String titulo;
+  final String? titulo;
 
   /// Quantos dígitos até finalizar sozinho. PIN usa 4; o desafio de
   /// "esqueci o PIN" usa 2 (a soma sempre cai em dois dígitos).
   final int tamanho;
 
-  final String mensagemDeErro;
+  final String? mensagemDeErro;
 
   /// Só aparece no modo "conferir" de um PIN de verdade — o desafio em si
   /// não tem "esqueci a resposta da conta".
@@ -102,7 +103,7 @@ class _TecladoDePinState extends State<TecladoDePin> {
     if (espera != null) {
       setState(() {
         _conferindo = false;
-        _erro = 'Muitas tentativas. Espere ${_segundos(espera)}s.';
+        _erro = context.textos.pinMuitasTentativas(_segundos(espera));
         _digitos = '';
       });
       return;
@@ -123,7 +124,7 @@ class _TecladoDePinState extends State<TecladoDePin> {
     setState(() {
       _conferindo = false;
       _digitos = '';
-      _erro = widget.mensagemDeErro;
+      _erro = widget.mensagemDeErro ?? context.textos.pinIncorreto;
     });
   }
 
@@ -134,7 +135,7 @@ class _TecladoDePinState extends State<TecladoDePin> {
   @override
   Widget build(BuildContext context) {
     return ShellPaisagem(
-      mostrarNuvens: false,
+      mostrarManchas: false,
       corpo: (context) => _conteudo(context),
     );
   }
@@ -172,7 +173,7 @@ class _TecladoDePinState extends State<TecladoDePin> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          widget.titulo,
+          widget.titulo ?? context.textos.tutorialDigiteOPin,
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: escala.t(22),
@@ -219,7 +220,7 @@ class _TecladoDePinState extends State<TecladoDePin> {
       aoAtivar: widget.aoEsquecer!,
       debugRotulo: 'esqueci-o-pin',
       construir: (context, focado, pressionado) => Text(
-        'Esqueci o PIN',
+        context.textos.pinEsqueci,
         style: TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: escala.t(13),

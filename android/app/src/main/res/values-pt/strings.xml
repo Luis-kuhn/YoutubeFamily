@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guardar_no_app">Guardar no Burrow</string>
+    <string name="recebido_sem_link">Não achei link do YouTube nesse texto.</string>
+    <string name="recebido_guardado">Guardado no Burrow 📥 Libere na área dos pais.</string>
+    <plurals name="recebidos_guardados">
+        <item quantity="one">%d link guardado no Burrow 📥</item>
+        <item quantity="many">%d links guardados no Burrow 📥</item>
+        <item quantity="other">%d links guardados no Burrow 📥</item>
+    </plurals>
+    <string name="recebido_ja_estava">Esse link já estava guardado no Burrow 📥</string>
+    <string name="recebidos_cheia">A caixa de recebidos está cheia. Abra a área dos pais para liberar.</string>
+</resources>

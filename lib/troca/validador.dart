@@ -13,6 +13,7 @@ library;
 
 import '../dados/enums.dart';
 import '../ingestao/cliente_youtube.dart';
+import '../l10n/idioma.dart';
 import 'formato.dart';
 
 /// Nenhum carimbo de sincronização pode ser mais velho que isto — nem mais
@@ -55,6 +56,7 @@ Object validarLinha(LinhaLida linha, {DateTime? agora}) {
       TipoDeRegistro.itemDaColecao => _itemDaColecao(v),
       TipoDeRegistro.acessoDoPerfil => _acessoDoPerfil(v),
       TipoDeRegistro.regraDeTempo => _regraDeTempo(v),
+      TipoDeRegistro.fundo => _fundo(v),
     };
   } on _Invalido catch (e) {
     return Recusa(linha.numero, e.motivo);
@@ -71,7 +73,7 @@ RegistroDeVideo _video(_Verificador v) {
     // no servidor de um estranho — mas o vídeo em si não tem culpa disso.
     thumbUrl: v.thumb('thumbUrl', youtubeId),
     duracaoSeg: v.inteiro('duracaoSeg', min: 0, max: 86400),
-    canalId: v.padrao('canalId', _idDeCanal, 'id de canal'),
+    canalId: v.padrao('canalId', _idDeCanal, Idioma.textos.validadorIdDeCanal),
     canalTitulo: v.texto('canalTitulo', max: _limiteDeTitulo),
     publicadoEm: v.data('publicadoEm', piso: _pisoDeConteudo),
     aptidao: v.enumerado('aptidao', Aptidao.values, (e) => e.name),
@@ -103,10 +105,7 @@ RegistroDeFonte _fonte(_Verificador v) {
     TipoDeFonte.playlist || TipoDeFonte.colagem => _id.hasMatch(youtubeId),
   };
   if (!valido) {
-    throw _Invalido(
-      '"$youtubeId" não é um id válido para fonte do tipo '
-      '${tipo.rotulo}',
-    );
+    throw _Invalido(Idioma.textos.validadorIdDeFonte(youtubeId, tipo.rotulo));
   }
 
   return RegistroDeFonte(
@@ -146,6 +145,10 @@ RegistroDeColecao _colecao(_Verificador v) => RegistroDeColecao(
   nome: v.texto('nome', max: _limiteDeNome, obrigatorio: true)!,
   icone: v.texto('icone', max: 40),
   ordem: v.inteiro('ordem', min: 0, max: 100000) ?? 0,
+  // Valor fora da faixa recusa a linha com o número dela, como `ordem`.
+  rodizioPorVez: v.inteiro('rodizioPorVez', min: 1, max: 500),
+  rodizioDia: v.inteiro('rodizioDia', min: 0, max: 6) ?? 1,
+  rodizioDesde: v.data('rodizioDesde'),
   atualizadoEm: v.data('atualizadoEm'),
   deletadoEm: v.data('deletadoEm'),
 );
@@ -179,6 +182,25 @@ RegistroDeRegraDeTempo _regraDeTempo(_Verificador v) => RegistroDeRegraDeTempo(
   deletadoEm: v.data('deletadoEm'),
 );
 
+/// O id de um tema de `lib/kid/temas.dart`. Tema que este app não conhece
+/// passa (pode ser de uma versão mais nova): a tela cai no cenário de sempre.
+final _idDeTema = RegExp(r'^[a-z0-9-]{1,40}$');
+
+/// O nome de uma foto de fundo na pasta dos fundos: nada de barra nem de
+/// "..", para a linha nunca apontar para fora da pasta.
+final _nomeDeFoto = RegExp(
+  r'^[A-Za-z0-9_-]{1,100}\.(jpg|jpeg|png|webp|gif|heic|heif)$',
+);
+
+RegistroDeFundo _fundo(_Verificador v) => RegistroDeFundo(
+  perfilId: v.padraoObrigatorio('perfilId', _id, 'id'),
+  tema: v.padrao('tema', _idDeTema, Idioma.textos.validadorUmTema),
+  foto: v.padrao('foto', _nomeDeFoto, Idioma.textos.validadorNomeDeFoto),
+  usaFoto: v.booleano('usaFoto') ?? false,
+  atualizadoEm: v.data('atualizadoEm'),
+  deletadoEm: v.data('deletadoEm'),
+);
+
 class _Invalido implements Exception {
   _Invalido(this.motivo);
   final String motivo;
@@ -197,54 +219,62 @@ class _Verificador {
   final DateTime agora;
 
   Never _erro(String campo, String problema) =>
-      throw _Invalido('campo "$campo": $problema');
+      throw _Invalido(Idioma.textos.validadorCampo(campo, problema));
 
   String? texto(String campo, {required int max, bool obrigatorio = false}) {
     final bruto = json[campo];
     if (bruto == null) {
-      if (obrigatorio) _erro(campo, 'faltando');
+      if (obrigatorio) _erro(campo, Idioma.textos.validadorFaltando);
       return null;
     }
-    if (bruto is! String) _erro(campo, 'esperava texto');
+    if (bruto is! String) _erro(campo, Idioma.textos.validadorEsperavaTexto);
     final limpo = bruto.replaceAll(_controle, '').trim();
     if (limpo.isEmpty) {
-      if (obrigatorio) _erro(campo, 'vazio');
+      if (obrigatorio) _erro(campo, Idioma.textos.validadorVazio);
       return null;
     }
-    if (limpo.length > max) _erro(campo, 'passa de $max caracteres');
+    if (limpo.length > max) {
+      _erro(campo, Idioma.textos.validadorPassaDe(max));
+    }
     return limpo;
   }
 
   String? padrao(String campo, RegExp padrao, String oQueEra) {
     final t = texto(campo, max: 64);
     if (t == null) return null;
-    if (!padrao.hasMatch(t)) _erro(campo, 'não parece $oQueEra: "$t"');
+    if (!padrao.hasMatch(t)) {
+      _erro(campo, Idioma.textos.validadorNaoParece(oQueEra, t));
+    }
     return t;
   }
 
   String padraoObrigatorio(String campo, RegExp p, String oQueEra) {
     final t = texto(campo, max: 64, obrigatorio: true)!;
-    if (!p.hasMatch(t)) _erro(campo, 'não parece $oQueEra: "$t"');
+    if (!p.hasMatch(t)) {
+      _erro(campo, Idioma.textos.validadorNaoParece(oQueEra, t));
+    }
     return t;
   }
 
   String youtubeId(String campo) =>
-      padraoObrigatorio(campo, _idDeVideo, 'um id de vídeo do YouTube');
+      padraoObrigatorio(campo, _idDeVideo, Idioma.textos.validadorIdDeVideo);
 
   int? inteiro(String campo, {required int min, required int max}) {
     final bruto = json[campo];
     if (bruto == null) return null;
     // `bool` não é `int` em Dart, e `2.0` é `double`: os dois caem aqui.
     // `1e309` vira `Infinity` (double) e cai aqui também.
-    if (bruto is! int) _erro(campo, 'esperava um número inteiro');
-    if (bruto < min || bruto > max) _erro(campo, 'fora da faixa $min…$max');
+    if (bruto is! int) _erro(campo, Idioma.textos.validadorEsperavaInteiro);
+    if (bruto < min || bruto > max) {
+      _erro(campo, Idioma.textos.validadorForaDaFaixa(min, max));
+    }
     return bruto;
   }
 
   bool? booleano(String campo) {
     final bruto = json[campo];
     if (bruto == null) return null;
-    if (bruto is! bool) _erro(campo, 'esperava true ou false');
+    if (bruto is! bool) _erro(campo, Idioma.textos.validadorEsperavaBooleano);
     return bruto;
   }
 
@@ -255,22 +285,22 @@ class _Verificador {
     }
     // Valor desconhecido recusa a linha; não cai num padrão. Um `estado`
     // ilegível que virasse "pendente" mudaria decisão que o pai já tomou.
-    _erro(campo, 'valor desconhecido "$t"');
+    _erro(campo, Idioma.textos.validadorValorDesconhecido(t));
   }
 
   /// Data de sincronização: janela apertada de propósito. Ver [_pisoDeSync].
   DateTime? data(String campo, {DateTime? piso}) {
     final bruto = json[campo];
     if (bruto == null) return null;
-    if (bruto is! String) _erro(campo, 'esperava uma data em texto');
+    if (bruto is! String) _erro(campo, Idioma.textos.validadorEsperavaData);
     final d = DateTime.tryParse(bruto);
-    if (d == null) _erro(campo, 'data ilegível "$bruto"');
+    if (d == null) _erro(campo, Idioma.textos.validadorDataIlegivel(bruto));
     final utc = d.toUtc();
     if (utc.isBefore(piso ?? _pisoDeSync)) {
-      _erro(campo, 'data velha demais ($bruto)');
+      _erro(campo, Idioma.textos.validadorDataVelha(bruto));
     }
     if (utc.isAfter(agora.toUtc().add(_folgaNoFuturo))) {
-      _erro(campo, 'data no futuro ($bruto)');
+      _erro(campo, Idioma.textos.validadorDataNoFuturo(bruto));
     }
     return utc;
   }
@@ -280,7 +310,7 @@ class _Verificador {
   String? thumb(String campo, String? youtubeIdDoVideo) {
     final bruto = json[campo];
     if (bruto == null) return null;
-    if (bruto is! String) _erro(campo, 'esperava texto');
+    if (bruto is! String) _erro(campo, Idioma.textos.validadorEsperavaTexto);
     if (ClienteYoutube.hostDeThumbPermitido(bruto)) return bruto;
     return youtubeIdDoVideo == null
         ? null
@@ -293,7 +323,7 @@ class _Verificador {
     if (uri == null ||
         uri.scheme != 'https' ||
         !_hostDoYoutube.hasMatch(uri.host.toLowerCase())) {
-      _erro(campo, 'não é um endereço https do YouTube');
+      _erro(campo, Idioma.textos.validadorNaoEUrlDoYoutube);
     }
     return t;
   }
@@ -303,15 +333,15 @@ class _Verificador {
   List<int> diasSemana(String campo) {
     final bruto = json[campo];
     if (bruto == null) return const [0, 1, 2, 3, 4, 5, 6];
-    if (bruto is! List) _erro(campo, 'esperava uma lista de dias');
+    if (bruto is! List) _erro(campo, Idioma.textos.validadorEsperavaDias);
     final dias = <int>{};
     for (final d in bruto) {
       if (d is! int || d < 0 || d > 6) {
-        _erro(campo, 'dia inválido "$d" (0 = domingo, 6 = sábado)');
+        _erro(campo, Idioma.textos.validadorDiaInvalido('$d'));
       }
       dias.add(d);
     }
-    if (dias.isEmpty) _erro(campo, 'lista de dias vazia');
+    if (dias.isEmpty) _erro(campo, Idioma.textos.validadorDiasVazio);
     return dias.toList()..sort();
   }
 }

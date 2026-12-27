@@ -1,0 +1,12 @@
+# Os textos do app, um arquivo por língua em lib/l10n/. O português é o
+# modelo: toda chave nasce nele, e o `flutter gen-l10n` (que também roda
+# sozinho no `flutter pub get` e no build) gera a classe `Textos`.
+#
+# O inglês vem primeiro na lista de línguas: é a que vale quando o aparelho
+# está numa língua que o app não tem (francês, alemão...).
+arb-dir: lib/l10n
+template-arb-file: textos_pt.arb
+output-localization-file: textos.dart
+output-class: Textos
+preferred-supported-locales: [en]
+untranslated-messages-file: build/l10n_faltando.json

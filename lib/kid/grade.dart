@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../dados/banco.dart';
 import '../ui/escala.dart';
 import 'cores.dart';
+import 'temas.dart';
 import 'video_card.dart';
 
 /// Uma grade de vídeos com título — a forma de mostrar um conjunto que não
@@ -28,13 +29,18 @@ class GradeDeVideos extends StatelessWidget {
   const GradeDeVideos({
     super.key,
     required this.titulo,
+    this.icone,
     required this.videos,
     required this.onAbrir,
     this.indiceDeCor = 0,
     this.autofocusNoPrimeiro = false,
+    this.recuo = 0,
   });
 
   final String titulo;
+
+  /// A ficha à esquerda do título — o desenho da categoria.
+  final Widget? icone;
   final List<Video> videos;
 
   /// Mesma assinatura da [Prateleira]: a reprodução avança sozinha pelos
@@ -46,6 +52,9 @@ class GradeDeVideos extends StatelessWidget {
 
   /// No máximo uma seção da rota deve ativar isto.
   final bool autofocusNoPrimeiro;
+
+  /// Margem dos dois lados, a mesma da [Prateleira].
+  final double recuo;
 
   @override
   Widget build(BuildContext context) {
@@ -59,18 +68,38 @@ class GradeDeVideos extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: EdgeInsets.only(bottom: escala.espaco * 0.6),
-              child: Text(
-                titulo,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: escala.t(19),
-                  color: CoresCrianca.ink,
+              padding: EdgeInsetsDirectional.only(
+                start: recuo + escala.espaco * 0.2,
+                bottom: escala.espaco * 0.6,
+              ),
+              child: PlaquinhaDoTitulo(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icone != null) ...[
+                      icone!,
+                      SizedBox(width: escala.espaco * 0.5),
+                    ],
+                    Flexible(
+                      child: Text(
+                        titulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: escala.t(21),
+                          color: CoresCrianca.violeta,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: escala.espaco * 0.2),
+              padding: EdgeInsets.symmetric(
+                horizontal: recuo + escala.espaco * 0.2,
+              ),
               child: Wrap(
                 spacing: escala.espaco * 0.75,
                 runSpacing: escala.espaco * 0.9,

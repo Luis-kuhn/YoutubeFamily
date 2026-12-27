@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../dados/banco.dart';
 import '../dados/enums.dart';
+import '../l10n/idioma.dart';
 import 'cliente_youtube.dart';
 import 'feed_rss.dart';
 import 'importador.dart';
@@ -54,8 +55,10 @@ class SincronizadorDeFontes {
 
   /// Cadastra uma fonte a partir de um link já lido pelo [LeitorDeLink].
   ///
-  /// [autoAprovar] é a `Source.autoAprovar` da §4: uploads novos entram
-  /// aprovados, ou pendentes. O primeiro sync roda em seguida.
+  /// [autoAprovar] é a `Source.autoAprovar` da §4 — o "canal de
+  /// confiança": uploads novos vão direto para o pré-voo em vez de esperar
+  /// o pai em "Novos dos canais" (ver `Importador.importar`). O primeiro
+  /// sync roda em seguida.
   Future<(Fonte, ResultadoDeSync)?> cadastrar({
     required Link link,
     required String familiaId,
@@ -158,7 +161,7 @@ class SincronizadorDeFontes {
         fonteId: fonte.id,
         novos: 0,
         recusados: 0,
-        erro: 'Não foi possível falar com o YouTube agora.',
+        erro: Idioma.textos.ingestaoSemConexao,
       );
       await _fecharRegistro(registroId, r, inicio);
       return r;
